@@ -155,6 +155,14 @@ Smart App Control rechaza ensamblados recién compilados y sin firma. `Unblock-F
 
 El build (`dotnet build`) sí funciona; lo bloqueado es cargar/ejecutar los DLL recién generados.
 
+Si el navegador muestra `El servidor de la API respondió con un error` y las peticiones a `/api/...` devuelven `502`, es el mismo problema: el proxy de Vite no puede alcanzar `http://localhost:5150` porque el API nunca arrancó. No es un error de datos ni de CORS. Compruébalo con:
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}" http://localhost:5150/health/live
+```
+
+Si devuelve `000`, el backend no está escuchando; revisa la consola donde intentaste `dotnet run` y busca `0x800711C7`.
+
 ### Puerto ocupado
 
 ```powershell
