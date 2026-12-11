@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, readSessionRaw, writeSessionRaw } from './api'
+import { api, clearAccessToken, getAccessToken, refreshAccessToken, setAccessToken } from './api'
 import type { AuthResponse, MeResponse, Session } from './types'
 
 interface RegisterPayload {
@@ -17,10 +17,10 @@ interface RegisterPayload {
 interface AuthContextValue {
   session: Session | null
   loading: boolean
-  login: (email: string, password: string) => Promise<Session>
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<Session>
   register: (payload: RegisterPayload) => Promise<Session>
-  logout: () => void
-  refresh: () => Promise<void>
+  logout: () => Promise<void>
+  refresh: () => Promise<Session | null>
   hasPermission: (permission: string) => boolean
   setSession: (session: Session) => void
 }
@@ -34,63 +34,79 @@ function toSession(response: AuthResponse): Session {
     tenant: response.tenant,
     branch: response.branch,
     permissions: response.permissions,
+    emailVerified: response.emailVerified,
+  }
+}
+
+function fromMe(me: MeResponse, token: string): Session {
+  return {
+    token,
+    user: me.user,
+    tenant: me.tenant,
+    branch: me.branch,
+    permissions: me.permissions,
+    emailVerified: me.user.emailVerified,
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<Session | null>(() => readSessionRaw<Session>())
+  const [session, setSessionState] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
 
   const setSession = useCallback((next: Session) => {
+    if (next.token) setAccessToken(next.token)
     setSessionState(next)
-    writeSessionRaw(next)
   }, [])
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
+    clearAccessToken()
     setSessionState(null)
-    writeSessionRaw(null)
   }, [])
 
-  const refresh = useCallback(async () => {
-    const stored = readSessionRaw<{ token?: string }>()
-    if (!stored?.token) {
-      setLoading(false)
-      return
+  const refresh = useCallback(async (): Promise<Session | null> => {
+    // On a fresh page load there is no access token in memory: the HttpOnly refresh
+    // cookie is the only way to restore the session, so rotate it first.
+    if (!getAccessToken()) {
+      const rotated = await refreshAccessToken()
+      if (!rotated) {
+        clearSession()
+        return null
+      }
     }
+
     try {
       const me = await api.get<MeResponse>('/auth/me')
-      const next: Session = {
-        token: stored.token,
-        user: me.user,
-        tenant: me.tenant,
-        branch: me.branch,
-        permissions: me.permissions,
-      }
+      const next = fromMe(me, getAccessToken() ?? '')
       setSessionState(next)
-      writeSessionRaw(next)
+      return next
     } catch {
-      logout()
-    } finally {
-      setLoading(false)
+      clearSession()
+      return null
     }
-  }, [logout])
+  }, [clearSession])
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      /* even if the call fails, clear the local session */
+    }
+    clearSession()
+  }, [clearSession])
 
   useEffect(() => {
-    void refresh()
-    const onUnauthorized = () => {
-      setSessionState(null)
-      writeSessionRaw(null)
-    }
+    void refresh().finally(() => setLoading(false))
+
+    const onUnauthorized = () => clearSession()
     window.addEventListener('nexcomerce:unauthorized', onUnauthorized)
     return () => window.removeEventListener('nexcomerce:unauthorized', onUnauthorized)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [refresh, clearSession])
 
-  // Mantiene los permisos al día si el propietario los cambia mientras la sesión está abierta.
+  // Keeps permissions fresh and rotates the session before the access token expires.
   useEffect(() => {
     if (!session) return
     const onFocus = () => { void refresh() }
-    const interval = window.setInterval(() => { void refresh() }, 5 * 60 * 1000)
+    const interval = window.setInterval(() => { void refresh() }, 10 * 60 * 1000)
     window.addEventListener('focus', onFocus)
     return () => {
       window.removeEventListener('focus', onFocus)
@@ -98,8 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session, refresh])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await api.post<AuthResponse>('/auth/login', { email, password })
+  const login = useCallback(async (email: string, password: string, rememberMe = false) => {
+    const response = await api.post<AuthResponse>('/auth/login', { email, password, rememberMe })
     const next = toSession(response)
     setSession(next)
     return next

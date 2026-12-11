@@ -11,6 +11,7 @@ export interface User {
   permissions: string[]
   lastLoginAt?: string | null
   createdAt: string
+  emailVerified: boolean
 }
 
 export interface Branch {
@@ -62,6 +63,7 @@ export interface AuthResponse {
   tenant: Tenant
   branch: Branch | null
   permissions: string[]
+  emailVerified: boolean
 }
 
 export interface PlanInfo {
@@ -96,6 +98,40 @@ export interface Session {
   tenant: Tenant
   branch: Branch | null
   permissions: string[]
+  emailVerified: boolean
+}
+
+export interface Invitation {
+  id: string
+  email: string
+  fullName: string
+  role: string
+  branchId?: string | null
+  branchName?: string | null
+  permissions: string[]
+  expiresAt: string
+  createdAt: string
+  status: string
+}
+
+export interface InvitationPreview {
+  id: string
+  businessName: string
+  email: string
+  fullName: string
+  role: string
+  branchName?: string | null
+  expiresAt: string
+}
+
+export interface UserSession {
+  sessionId: string
+  ipAddress?: string | null
+  userAgent?: string | null
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
+  current: boolean
 }
 
 export interface PageResult<T> {

@@ -9,6 +9,8 @@ import {
   Lock,
   LogOut,
   Mail,
+  MailCheck,
+  MonitorSmartphone,
   Palette,
   Save,
   ShieldCheck,
@@ -19,8 +21,8 @@ import {
 import { api, ApiError } from '../lib/api'
 import { useAuth, usePermissions } from '../lib/auth'
 import { permissionCatalog } from '../lib/access'
-import type { MeResponse, Tenant, User } from '../lib/types'
-import { businessTypeLabels, money, numberFormat, planLabels, roleLabel } from '../lib/format'
+import type { AuthResponse, MeResponse, Tenant, User, UserSession } from '../lib/types'
+import { businessTypeLabels, dateShort, money, numberFormat, planLabels, roleLabel } from '../lib/format'
 import {
   Avatar,
   Badge,
@@ -78,7 +80,7 @@ const emptyBusiness: BusinessForm = {
 }
 
 export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean }) {
-  const { session, refresh, logout } = useAuth()
+  const { session, refresh, logout, setSession } = useAuth()
   const { canManageSettings } = usePermissions()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -96,6 +98,7 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
 
   const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => api.get<MeResponse>('/auth/me') })
   const { data: plans } = useQuery({ queryKey: ['plans'], queryFn: () => api.get<PlanOption[]>('/plans'), enabled: !accountOnly })
+  const { data: sessions } = useQuery({ queryKey: ['auth-sessions'], queryFn: () => api.get<UserSession[]>('/auth/sessions') })
 
   useEffect(() => {
     if (!tenant) return
@@ -171,12 +174,50 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
   })
 
   const changePassword = useMutation({
-    mutationFn: () => api.post('/auth/change-password', { currentPassword: password.currentPassword, newPassword: password.newPassword }),
-    onSuccess: () => {
-      toast('Contraseña actualizada correctamente.')
+    mutationFn: () =>
+      api.post<AuthResponse>('/auth/change-password', {
+        currentPassword: password.currentPassword,
+        newPassword: password.newPassword,
+      }),
+    onSuccess: (response) => {
+      // Changing the password revokes every session; the API returns a fresh one for this device.
+      setSession({
+        token: response.token,
+        user: response.user,
+        tenant: response.tenant,
+        branch: response.branch,
+        permissions: response.permissions,
+        emailVerified: response.emailVerified,
+      })
+      toast('Contraseña actualizada. Cerramos las demás sesiones por seguridad.')
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      void queryClient.invalidateQueries({ queryKey: ['auth-sessions'] })
     },
     onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo cambiar la contraseña.', 'error'),
+  })
+
+  const revokeSession = useMutation({
+    mutationFn: (sessionId: string) => api.delete(`/auth/sessions/${sessionId}`),
+    onSuccess: () => {
+      toast('Sesión cerrada.')
+      void queryClient.invalidateQueries({ queryKey: ['auth-sessions'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo cerrar la sesión.', 'error'),
+  })
+
+  const logoutAll = useMutation({
+    mutationFn: () => api.post('/auth/logout-all'),
+    onSuccess: async () => {
+      toast('Cerramos todas tus sesiones.')
+      await logout()
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudieron cerrar las sesiones.', 'error'),
+  })
+
+  const resendVerification = useMutation({
+    mutationFn: () => api.post('/auth/resend-verification', { email: me?.user.email ?? '' }),
+    onSuccess: () => toast('Si tu correo no está verificado, enviamos un nuevo enlace.', 'info'),
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo enviar el correo.', 'error'),
   })
 
   const usage = me?.usage
@@ -411,6 +452,70 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
             <div className="mt-4 rounded-xl bg-brand-50/60 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-800"><Mail className="size-3.5" /> Inicio de sesión</p>
               <p className="mt-1 text-[10.5px] text-muted">Usas {me?.user.email} para entrar a NexComerce. El correo es único por cuenta.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Badge tone={me?.user.emailVerified ? 'green' : 'amber'}>
+                  {me?.user.emailVerified ? 'Correo verificado' : 'Correo sin verificar'}
+                </Badge>
+                {!me?.user.emailVerified && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => resendVerification.mutate()}
+                    loading={resendVerification.isPending}
+                  >
+                    <MailCheck className="size-3.5" /> Reenviar verificación
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="card p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <MonitorSmartphone className="size-4 text-brand-500" />
+              <div>
+                <p className="text-[13px] font-bold text-ink">Sesiones activas</p>
+                <p className="text-[10.5px] text-muted">Revisa y cierra los dispositivos con acceso a tu cuenta.</p>
+              </div>
+            </div>
+            {(sessions?.length ?? 0) === 0 ? (
+              <p className="rounded-xl bg-canvas px-3 py-2.5 text-[11px] text-muted">No hay otras sesiones activas.</p>
+            ) : (
+              <div className="space-y-2">
+                {sessions?.map((item) => (
+                  <div key={item.sessionId} className="flex items-center gap-3 rounded-xl border border-line p-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-muted">
+                      <MonitorSmartphone className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-[11.5px] font-semibold text-ink">
+                          {item.userAgent ? item.userAgent.split(' ').slice(0, 3).join(' ') : 'Dispositivo desconocido'}
+                        </p>
+                        {item.current && <Badge tone="green">Esta sesión</Badge>}
+                      </div>
+                      <p className="text-[10px] text-muted">
+                        {item.ipAddress ?? 'IP desconocida'} · inicio {dateShort(item.createdAt)}
+                      </p>
+                    </div>
+                    {!item.current && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => revokeSession.mutate(item.sessionId)}
+                        loading={revokeSession.isPending}
+                      >
+                        <LogOut className="size-3" /> Cerrar
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-4 flex justify-end border-t border-line pt-4">
+              <Button variant="secondary" size="sm" onClick={() => logoutAll.mutate()} loading={logoutAll.isPending}>
+                <LogOut className="size-3.5" /> Cerrar todas las sesiones
+              </Button>
             </div>
           </div>
 

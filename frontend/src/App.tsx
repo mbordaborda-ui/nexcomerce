@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/layout'
 import { useAuth } from './lib/auth'
 import { firstAllowedPath } from './lib/access'
-import { LoginPage, RegisterPage, SplashScreen } from './pages/auth/AuthPages'
+import { AcceptInvitationPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, SplashScreen, VerifyEmailPage } from './pages/auth/AuthPages'
 import { AccessDeniedPage } from './pages/AccessDeniedPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { PosPage } from './pages/PosPage'
@@ -44,6 +44,10 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/invite" element={<AcceptInvitationPage />} />
 
       <Route element={<ProtectedLayout />}>
         <Route

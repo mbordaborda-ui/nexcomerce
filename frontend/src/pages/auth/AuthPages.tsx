@@ -1,13 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  ArrowLeft,
   ArrowRight,
   BarChart3,
   Check,
+  CheckCircle2,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
+  MailCheck,
   MessageCircle,
   ShieldCheck,
   Sparkles,
@@ -15,6 +19,8 @@ import {
   User,
 } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
+import { api } from '../../lib/api'
+import type { AuthResponse, InvitationPreview } from '../../lib/types'
 import { firstAllowedPath } from '../../lib/access'
 import { Button, Field, Input, Select } from '../../components/ui'
 import { Logo } from '../../components/layout'
@@ -124,6 +130,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -138,7 +145,7 @@ export function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      const next = await login(email.trim(), password)
+      const next = await login(email.trim(), password, rememberMe)
       const can = (permission: string) =>
         next.user.role === 'Owner' || next.user.role === 'Admin' || next.permissions.includes(permission)
       navigate(firstAllowedPath(can), { replace: true })
@@ -215,9 +222,16 @@ export function LoginPage() {
 
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-2 text-[11.5px] font-medium text-muted">
-            <input type="checkbox" defaultChecked className="size-3.5 rounded border-line accent-brand-600" /> Recordarme
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(event) => setRememberMe(event.target.checked)}
+              className="size-3.5 rounded border-line accent-brand-600"
+            /> Recordarme
           </label>
-          <span className="text-[10.5px] text-muted">¿Olvidaste tu contraseña? Pídele al propietario que la restablezca.</span>
+          <Link to="/forgot-password" className="text-[11px] font-semibold text-brand-700 hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
         </div>
 
         {error && <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[12px] font-medium text-rose-700">{error}</p>}
@@ -234,7 +248,7 @@ export function LoginPage() {
       </div>
 
       <p className="mb-3 rounded-xl bg-canvas px-3 py-2.5 text-[11px] leading-relaxed text-muted">
-        <span className="font-semibold text-ink">¿Eres parte del equipo?</span> Entra con el correo y la contraseña que te asignó el propietario del negocio. Solo verás las funciones que él te haya habilitado.
+        <span className="font-semibold text-ink">¿Eres parte del equipo?</span> Entra con el correo de la invitación y la contraseña que tú mismo definiste. Solo verás las funciones que el propietario te haya habilitado.
       </p>
 
       <button
@@ -445,5 +459,361 @@ export function SplashScreen({ message = 'Preparando tu espacio…' }: { message
       <p className="font-display text-sm font-bold text-ink">NexComerce</p>
       <p className="text-[11.5px] text-muted">{message}</p>
     </div>
+  )
+}
+
+function BackToLogin() {
+  return (
+    <Link to="/login" className="mt-6 inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold text-brand-700 hover:underline">
+      <ArrowLeft className="size-3.5" /> Volver a iniciar sesión
+    </Link>
+  )
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await api.post('/auth/forgot-password', { email: email.trim() })
+      setSent(true)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'No se pudo enviar el correo.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthShell>
+      <div className="mb-6">
+        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
+          <KeyRound className="size-3" /> Recuperar acceso
+        </span>
+        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Restablece tu contraseña</h1>
+        <p className="mt-1.5 text-[13px] text-muted">
+          Escribe el correo de tu cuenta y te enviaremos un enlace seguro. Vence en 30 minutos.
+        </p>
+      </div>
+
+      {sent ? (
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-[12.5px] leading-relaxed text-emerald-800">
+          <p className="flex items-center gap-2 font-bold"><MailCheck className="size-4" /> Revisa tu correo</p>
+          <p className="mt-1.5 text-emerald-700">
+            Si <strong>{email.trim()}</strong> está registrado, recibirás un enlace para crear una nueva contraseña.
+            Revisa también la carpeta de spam.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Field label="Correo electrónico" required>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input
+                type="email"
+                className="pl-10"
+                placeholder="tu@negocio.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
+          </Field>
+
+          {error && <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[12px] font-medium text-rose-700">{error}</p>}
+
+          <Button type="submit" className="w-full" loading={loading} icon={<ArrowRight className="size-4" />}>
+            Enviar enlace
+          </Button>
+        </form>
+      )}
+
+      <div className="text-center"><BackToLogin /></div>
+    </AuthShell>
+  )
+}
+
+export function ResetPasswordPage() {
+  const [params] = useSearchParams()
+  const token = params.get('token') ?? ''
+  const navigate = useNavigate()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.')
+      return
+    }
+    if (password !== confirm) {
+      setError('Las contraseñas no coinciden.')
+      return
+    }
+    setLoading(true)
+    try {
+      await api.post('/auth/reset-password', { token, newPassword: password })
+      setDone(true)
+      window.setTimeout(() => navigate('/login', { replace: true }), 2500)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'No se pudo cambiar la contraseña.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthShell>
+      <div className="mb-6">
+        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
+          <Lock className="size-3" /> Nueva contraseña
+        </span>
+        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Crea una contraseña segura</h1>
+        <p className="mt-1.5 text-[13px] text-muted">Al guardarla cerraremos todas las sesiones abiertas por seguridad.</p>
+      </div>
+
+      {!token ? (
+        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-[12.5px] text-rose-700">
+          El enlace no es válido. Solicita uno nuevo desde “¿Olvidaste tu contraseña?”.
+        </div>
+      ) : done ? (
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-[12.5px] leading-relaxed text-emerald-800">
+          <p className="flex items-center gap-2 font-bold"><CheckCircle2 className="size-4" /> Contraseña actualizada</p>
+          <p className="mt-1.5 text-emerald-700">Te llevaremos al inicio de sesión en unos segundos…</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Field label="Contraseña" hint="Mínimo 8 caracteres" required>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                className="pl-10 pr-11"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
+                required
+              />
+              <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted hover:bg-brand-50" aria-label="Mostrar contraseña">
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </Field>
+          <Field label="Confirma la contraseña" required>
+            <Input type={showPassword ? 'text' : 'password'} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" required />
+          </Field>
+
+          {error && <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[12px] font-medium text-rose-700">{error}</p>}
+
+          <Button type="submit" className="w-full" loading={loading} icon={<ArrowRight className="size-4" />}>
+            Guardar nueva contraseña
+          </Button>
+        </form>
+      )}
+
+      <div className="text-center"><BackToLogin /></div>
+    </AuthShell>
+  )
+}
+
+export function VerifyEmailPage() {
+  const [params] = useSearchParams()
+  const token = params.get('token') ?? ''
+  const { session, refresh } = useAuth()
+  const [state, setState] = useState<'loading' | 'success' | 'error'>('loading')
+  const [message, setMessage] = useState('')
+  const refreshRef = useRef(refresh)
+  const authenticatedRef = useRef(Boolean(session))
+  const startedFor = useRef<string | null>(null)
+  refreshRef.current = refresh
+  authenticatedRef.current = Boolean(session)
+
+  useEffect(() => {
+    if (!token || startedFor.current === token) return
+    startedFor.current = token
+    let active = true
+    api.post<{ message: string }>('/auth/verify-email', { token })
+      .then(async (result) => {
+        if (!active) return
+        setMessage(result.message)
+        setState('success')
+        if (authenticatedRef.current) await refreshRef.current()
+      })
+      .catch((caught) => {
+        if (!active) return
+        setMessage(caught instanceof Error ? caught.message : 'No se pudo verificar el correo.')
+        setState('error')
+      })
+    return () => { active = false }
+  }, [token])
+
+  return (
+    <AuthShell>
+      <div className="mb-6">
+        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
+          <MailCheck className="size-3" /> Verificación de correo
+        </span>
+        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Confirmando tu correo</h1>
+      </div>
+
+      {!token ? (
+        <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4 text-[12.5px] text-amber-800">
+          Abre el enlace que enviamos a tu correo. Si no lo encuentras, inicia sesión y pide uno nuevo desde tu cuenta.
+        </div>
+      ) : state === 'loading' ? (
+        <div className="rounded-2xl border border-line bg-canvas p-5 text-[12.5px] text-muted">Verificando tu correo…</div>
+      ) : state === 'success' ? (
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-[12.5px] leading-relaxed text-emerald-800">
+          <p className="flex items-center gap-2 font-bold"><CheckCircle2 className="size-4" /> ¡Correo verificado!</p>
+          <p className="mt-1.5 text-emerald-700">{message}</p>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-[12.5px] text-rose-700">{message}</div>
+      )}
+
+      <div className="text-center"><BackToLogin /></div>
+    </AuthShell>
+  )
+}
+
+export function AcceptInvitationPage() {
+  const [params] = useSearchParams()
+  const token = params.get('token') ?? ''
+  const navigate = useNavigate()
+  const { setSession } = useAuth()
+  const [preview, setPreview] = useState<InvitationPreview | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadingPreview, setLoadingPreview] = useState(true)
+
+  useEffect(() => {
+    if (!token) {
+      setLoadError('La invitación no es válida.')
+      setLoadingPreview(false)
+      return
+    }
+    let active = true
+    api.get<InvitationPreview>('/auth/invitations/preview', { token })
+      .then((data) => {
+        if (!active) return
+        setPreview(data)
+        setFullName(data.fullName)
+      })
+      .catch((caught) => {
+        if (active) setLoadError(caught instanceof Error ? caught.message : 'No se pudo cargar la invitación.')
+      })
+      .finally(() => { if (active) setLoadingPreview(false) })
+    return () => { active = false }
+  }, [token])
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.')
+      return
+    }
+    if (password !== confirm) {
+      setError('Las contraseñas no coinciden.')
+      return
+    }
+    setLoading(true)
+    try {
+      const response = await api.post<AuthResponse>('/auth/invitations/accept', { token, fullName: fullName.trim(), password })
+      const next = {
+        token: response.token,
+        user: response.user,
+        tenant: response.tenant,
+        branch: response.branch,
+        permissions: response.permissions,
+        emailVerified: response.emailVerified,
+      }
+      setSession(next)
+      const can = (permission: string) =>
+        next.user.role === 'Owner' || next.user.role === 'Admin' || next.permissions.includes(permission)
+      navigate(firstAllowedPath(can), { replace: true })
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'No se pudo aceptar la invitación.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthShell>
+      <div className="mb-6">
+        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
+          <User className="size-3" /> Invitación de equipo
+        </span>
+        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">
+          {preview ? `Únete a ${preview.businessName}` : 'Acepta tu invitación'}
+        </h1>
+        {preview && (
+          <p className="mt-1.5 text-[13px] text-muted">
+            Te invitaron como <strong className="text-ink">{preview.role}</strong>
+            {preview.branchName ? ` en ${preview.branchName}` : ''}. Define tu propia contraseña para entrar.
+          </p>
+        )}
+      </div>
+
+      {loadingPreview ? (
+        <div className="rounded-2xl border border-line bg-canvas p-5 text-[12.5px] text-muted">Cargando invitación…</div>
+      ) : loadError ? (
+        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-[12.5px] text-rose-700">{loadError}</div>
+      ) : preview ? (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Field label="Correo" required>
+            <Input value={preview.email} readOnly className="bg-canvas" />
+          </Field>
+          <Field label="Tu nombre" required>
+            <Input value={fullName} onChange={(event) => setFullName(event.target.value)} required />
+          </Field>
+          <Field label="Contraseña" hint="Mínimo 8 caracteres" required>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                className="pl-10 pr-11"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
+                required
+              />
+              <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted hover:bg-brand-50" aria-label="Mostrar contraseña">
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </Field>
+          <Field label="Confirma la contraseña" required>
+            <Input type={showPassword ? 'text' : 'password'} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" required />
+          </Field>
+
+          {error && <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[12px] font-medium text-rose-700">{error}</p>}
+
+          <Button type="submit" className="w-full" loading={loading} icon={<ArrowRight className="size-4" />}>
+            Crear mi cuenta y entrar
+          </Button>
+        </form>
+      ) : null}
+
+      <div className="text-center"><BackToLogin /></div>
+    </AuthShell>
   )
 }
