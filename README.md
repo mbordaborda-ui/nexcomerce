@@ -204,6 +204,10 @@ npm run build
 - Permisos verificados en el backend para cada módulo.
 - El rol, la sede y los permisos se refrescan desde la base de datos en cada request autenticado: los cambios y las desactivaciones aplican de inmediato, sin esperar a que expire el JWT.
 
+## Roadmap
+
+El plan priorizado para llevar NexComerce a un SaaS productivo —incluyendo base de datos definitiva y cobros recurrentes con Mercado Pago al final— está en [`ROADMAP.md`](./ROADMAP.md).
+
 ## Estado del proyecto
 
 Funcional de extremo a extremo: registro, login, aislamiento entre negocios, POS con variantes, ventas, inventario, clientes, proveedores, gastos, reportes, equipo, configuración y WhatsApp con bot/simulador. El entorno de desarrollo usa EF InMemory; la migración `InitialCreate` está generada para PostgreSQL.
