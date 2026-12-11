@@ -22,6 +22,13 @@ Ventajas frente a llamar al API directamente desde el navegador:
 - El navegador no necesita CORS para las llamadas normales.
 - El frontend y el API se despliegan por separado, pero comparten un único origen público.
 
+> **Opción más rápida (un solo servicio Railway).** El `Dockerfile` compila React y
+> copia `dist/` a `wwwroot`. Si prefieres no usar Netlify, despliega solo el servicio
+> del API y configura `App__PublicUrl`, `App__FrontendUrl`, `Email__FrontendUrl` y
+> `Cors__Origins__0` con la URL pública de Railway
+> (`https://<servicio>.up.railway.app`). La SPA se sirve en la raíz y las cookies son
+> first-party sin necesidad de proxy. Es la ruta que se usó para dejar la app en línea.
+
 ## Requisitos
 
 - Cuenta de Railway. Para este proyecto se recomienda **Hobby** (aprox. US$5/mes con
