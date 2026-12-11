@@ -174,14 +174,21 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference("/docs", options => options.WithTitle("NexComerce API"));
 }
 
-app.MapGet("/", () => Results.Ok(new
+// When the SPA is bundled in wwwroot, "/" must render the app instead of the API banner.
+var spaRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var hasSpa = Directory.Exists(spaRoot) && File.Exists(Path.Combine(spaRoot, "index.html"));
+
+if (!hasSpa)
 {
-    name = "NexComerce API",
-    version = "1.0.0",
-    status = "ok",
-    docs = "/docs",
-    health = "/health"
-})).AllowAnonymous();
+    app.MapGet("/", () => Results.Ok(new
+    {
+        name = "NexComerce API",
+        version = "1.0.0",
+        status = "ok",
+        docs = "/docs",
+        health = "/health"
+    })).AllowAnonymous();
+}
 
 app.MapGet("/health", async (AppDbContext db) =>
 {
@@ -211,8 +218,7 @@ app.MapReportEndpoints();
 app.MapWhatsAppEndpoints();
 
 // Serve the built SPA when it is published inside wwwroot (single-service deployment).
-var spaRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
-if (Directory.Exists(spaRoot) && File.Exists(Path.Combine(spaRoot, "index.html")))
+if (hasSpa)
 {
     app.UseDefaultFiles();
     app.UseStaticFiles();
