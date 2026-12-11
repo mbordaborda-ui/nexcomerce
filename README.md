@@ -24,7 +24,7 @@ Interfaz **mobile-first** en español, con estética blanca/violeta, navegación
 - **Ventas y finanzas**: historial filtrable, detalle, anulación, gastos por categoría/proveedor/sede y reportes de ventas, inventario y rentabilidad.
 - **Contactos**: clientes con historial, puntos y etiquetas; proveedores.
 - **Equipo**: usuarios, permisos, sedes y límites del plan.
-- **Acceso del equipo desde el celular**: el propietario crea las credenciales y asigna rol, sede y permisos. Cada empleado entra con su correo y solo ve los módulos habilitados; puede cambiar su contraseña en **Mi cuenta**. Los cambios de permisos y las desactivaciones se aplican de inmediato en el backend.
+- **Acceso del equipo por invitación**: el propietario invita por correo, asigna rol, sede y permisos, y el empleado define su propia contraseña desde un enlace de un solo uso. Cada persona solo ve los módulos habilitados y puede revisar o cerrar sus sesiones en **Mi cuenta**. Los cambios de permisos, las desactivaciones y las revocaciones se aplican de inmediato en el backend.
 - **WhatsApp Business**: conexión por negocio, bandeja de conversaciones, respuestas automáticas, FAQs por prioridad, consulta de productos/precios/stock, horarios, ubicación, pagos, handoff humano, simulador y métricas.
 - **Dashboard**: KPIs, evolución de ingresos, métodos de pago, productos más vendidos y acciones rápidas.
 
@@ -39,6 +39,8 @@ NexComerce/
 │  ├─ NexComerce.Infrastructure/  # EF Core, tenancy, seguridad, WhatsApp, IA, seed
 │  └─ NexComerce.Api/             # Minimal APIs, DTOs, middleware, DI
 ├─ frontend/                      # SPA React + TypeScript
+├─ tests/                         # Pruebas de integración (xUnit)
+├─ docs/                          # Arquitectura, auth, entornos y runbook
 ├─ docker-compose.yml             # PostgreSQL local
 ├─ .env.example
 └─ NexComerce.slnx
@@ -57,8 +59,8 @@ Los tokens de WhatsApp se cifran con AES-GCM antes de guardarse.
 
 ## Requisitos
 
-- .NET SDK 10
-- Node.js 20+ y npm
+- .NET SDK 10 (ver `global.json`)
+- Node.js 24 y npm (ver `.nvmrc`)
 - PostgreSQL 16 (opcional en desarrollo; Docker recomendado)
 
 ## Inicio rápido (desarrollo, base en memoria)
@@ -76,7 +78,7 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:5173. El backend siembra automáticamente un negocio demo.
+Abre http://localhost:5173. El backend siembra automáticamente un negocio demo. Los correos de verificación, reset e invitación se escriben en la consola del backend porque en desarrollo `Email:Provider=Log`.
 
 **Credenciales demo**
 
@@ -111,7 +113,8 @@ Las migraciones se aplican automáticamente al iniciar. Para crear una nueva mig
 ```bash
 dotnet ef migrations add NombreMigracion \
   --project src/NexComerce.Infrastructure \
-  --startup-project src/NexComerce.Api
+  --startup-project src/NexComerce.Infrastructure \
+  --output-dir Migrations
 ```
 
 > `Seed:Enabled=true` inserta el negocio demo si la base está vacía; en producción suele dejarse en `false`.
@@ -125,6 +128,19 @@ Copia `.env.example` como referencia. Las claves más relevantes:
 | `Database:Provider` / `Database__Provider` | `InMemory` o `Postgres` |
 | `ConnectionStrings:Default` / `ConnectionStrings__Default` | Cadena de conexión PostgreSQL |
 | `Jwt:Key` / `Jwt__Key` | Secreto HS256 (mín. 64 caracteres en producción) |
+| `Jwt:RefreshTokenDays` / `Jwt__RefreshTokenDays` | Días de sesión con «recordarme» (30) |
+| `Jwt:RefreshTokenHoursWithoutRemember` / `Jwt__RefreshTokenHoursWithoutRemember` | Horas de sesión sin «recordarme» (12) |
+| `Auth:MaxFailedAttempts` / `Auth__MaxFailedAttempts` | Intentos fallidos antes del bloqueo (5) |
+| `Auth:LockoutMinutes` / `Auth__LockoutMinutes` | Minutos de bloqueo (15) |
+| `Auth:PasswordResetMinutes` / `Auth__PasswordResetMinutes` | Vigencia del enlace de reset (30) |
+| `Auth:EmailVerificationHours` / `Auth__EmailVerificationHours` | Vigencia de verificación (48) |
+| `Auth:InvitationDays` / `Auth__InvitationDays` | Vigencia de invitaciones (7) |
+| `Email:Provider` / `Email__Provider` | `Log` en desarrollo, `Resend` en producción |
+| `Email:ApiKey` / `Email__ApiKey` | API key de Resend |
+| `Email:From` / `Email__From` | Remitente verificado |
+| `Email:FrontendUrl` / `Email__FrontendUrl` | URL pública para enlaces de correo |
+| `App:FrontendUrl` / `App__FrontendUrl` | URL pública del frontend |
+| `Cors:Origins:0` / `Cors__Origins__0` | Origen exacto permitido (sin comodines) |
 | `WhatsApp:EncryptionKey` / `WhatsApp__EncryptionKey` | Clave para cifrar tokens de Meta |
 | `WhatsApp:AiApiKey` / `WhatsApp__AiApiKey` | Clave opcional del proveedor de IA |
 | `App:PublicUrl` / `App__PublicUrl` | URL pública para el webhook |
@@ -155,6 +171,7 @@ npm run build      # build de producción en frontend/dist
 
 # Backend
 dotnet build NexComerce.slnx
+dotnet test NexComerce.slnx
 ```
 
 ## Despliegue en un solo servicio
@@ -196,13 +213,27 @@ npm run build
 
 ## Seguridad
 
-- Contraseñas con PBKDF2 + salt.
-- JWT firmado, expiración configurable y emisor/audiencia validados.
+- Contraseñas con PBKDF2-SHA256 (600 000 iteraciones) y rehash transparente.
+- Access token JWT de 30 minutos que el frontend mantiene **solo en memoria**.
+- Refresh token rotativo en cookie HttpOnly, con detección de reutilización y revocación de toda la sesión.
+- CSRF double-submit (`nex_csrf` + `X-CSRF-Token`) en los endpoints que usan cookies.
+- Bloqueo temporal tras intentos fallidos y mensajes que no revelan si un correo existe.
+- Verificación de correo, recuperación de contraseña e invitaciones con tokens de un solo uso almacenados como hash.
+- `security_stamp`: cambiar contraseña, resetear o desactivar invalida de inmediato los access tokens vigentes.
+- Listado y revocación de sesiones activas por dispositivo.
 - Consultas filtradas por negocio a nivel de EF Core y guardas adicionales al guardar.
 - Tokens de WhatsApp cifrados en reposo (AES-GCM).
-- Cabeceras de seguridad y manejo uniforme de errores (`ProblemDetails`).
-- Permisos verificados en el backend para cada módulo.
-- El rol, la sede y los permisos se refrescan desde la base de datos en cada request autenticado: los cambios y las desactivaciones aplican de inmediato, sin esperar a que expire el JWT.
+- Cabeceras de seguridad, CSP/HSTS en producción y manejo uniforme de errores (`ProblemDetails`).
+- Permisos verificados en el backend para cada módulo; rol, sede y permisos se refrescan desde la base en cada request.
+- Validación estricta de configuración en producción (secretos, CORS, correo y URLs públicas).
+
+## Documentación
+
+- [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md): capas, aislamiento multiempresa y pipeline HTTP.
+- [`docs/AUTH.md`](./docs/AUTH.md): sesiones, contraseñas, invitaciones y correo.
+- [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md): configuración local, CI y producción.
+- [`docs/RUNBOOK.md`](./docs/RUNBOOK.md): operación, incidentes y rotación de secretos.
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md): flujo de ramas, commits, tests y revisión.
 
 ## Roadmap
 
@@ -210,4 +241,4 @@ El plan priorizado para llevar NexComerce a un SaaS productivo —incluyendo bas
 
 ## Estado del proyecto
 
-Funcional de extremo a extremo: registro, login, aislamiento entre negocios, POS con variantes, ventas, inventario, clientes, proveedores, gastos, reportes, equipo, configuración y WhatsApp con bot/simulador. El entorno de desarrollo usa EF InMemory; la migración `InitialCreate` está generada para PostgreSQL.
+Funcional de extremo a extremo: registro, login con refresh rotativo, aislamiento entre negocios, POS con variantes, ventas, inventario, clientes, proveedores, gastos, reportes, equipo con invitaciones, configuración y WhatsApp con bot/simulador. El entorno de desarrollo usa EF InMemory; las migraciones `InitialCreate`, `OperationsAndBilling` y `AuthSecurity` están generadas para PostgreSQL. La suite de integración cubre auth, invitaciones y aislamiento multiempresa.

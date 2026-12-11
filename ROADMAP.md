@@ -72,29 +72,32 @@ Leyenda: **P0** = bloquea clientes reales · **P1** = necesario para escalar · 
 
 ### Fase 0 — Red de seguridad y estándares (Semana 1)
 
-- [ ] **F0-01 · CI en GitHub Actions** (P0 · M)
+- [x] **F0-01 · CI en GitHub Actions** (P0 · M)
   - `dotnet build NexComerce.slnx`, `dotnet test`, `npm ci`, `npm run typecheck`, `npm run build` en cada push/PR.
   - Cache de NuGet y npm. Bloquear merge si falla.
 - [ ] **F0-02 · Proyectos de test** (P0 · L)
   - `tests/NexComerce.UnitTests` (dominio y reglas).
   - `tests/NexComerce.IntegrationTests` con `WebApplicationFactory` y Testcontainers/PostgreSQL.
   - Frontend: Vitest para lógica y Playwright para los flujos críticos.
-- [ ] **F0-03 · Tests de aislamiento multiempresa** (P0 · M)
+  - _Estado: integración con `WebApplicationFactory` + InMemory lista. Faltan unit tests, Testcontainers (Docker) y pruebas de frontend._
+- [x] **F0-03 · Tests de aislamiento multiempresa** (P0 · M)
   - Negocio A no puede leer ni escribir datos de B.
   - Usuario de sede A no puede operar en sede B.
   - Sin `tenant_id` no se crean registros.
-- [ ] **F0-04 · Versiones y estándares** (P0 · S)
+  - _Estado: cubierto el aislamiento entre negocios y la creación anónima. El alcance estricto por sede se completa en F3-02._
+- [x] **F0-04 · Versiones y estándares** (P0 · S)
   - `global.json` con SDK 10.0.400, `engines` en `package.json`, `.editorconfig`, plantilla de PR y convención de commits.
-- [ ] **F0-05 · Dependencias** (P0 · S)
+- [x] **F0-05 · Dependencias** (P0 · S)
   - Actualizar `Microsoft.Bcl.Cryptography` (NU1903) y activar Dependabot.
 - [ ] **F0-06 · Logs y health checks** (P0 · M)
   - Serilog JSON, `correlation-id`, duración de requests y errores con contexto.
   - `/health/live` y `/health/ready` (incluye base de datos); dejar `/docs` solo en Development.
-- [ ] **F0-07 · Validación de configuración al arrancar** (P0 · S)
+  - _Estado: `/health`, `/health/live` y `/health/ready` listos. Falta logging estructurado con correlation-id._
+- [x] **F0-07 · Validación de configuración al arrancar** (P0 · S)
   - En Production: fallar si `Jwt:Key` o `WhatsApp:EncryptionKey` son los valores por defecto, si faltan orígenes CORS o `App:PublicUrl`.
-- [ ] **F0-08 · Docker de producción** (P1 · S)
+- [x] **F0-08 · Docker de producción** (P1 · S)
   - Usuario no root, `HEALTHCHECK`, imágenes base fijadas, `.dockerignore` revisado.
-- [ ] **F0-09 · Documentación operativa** (P1 · S)
+- [x] **F0-09 · Documentación operativa** (P1 · S)
   - `docs/` con arquitectura, entornos, cómo correr, cómo desplegar y cómo probar.
 
 **Salida de fase:** un PR no puede romper build, tipos ni tests; la app arranca con configuración inválida solo en Development.
@@ -103,33 +106,36 @@ Leyenda: **P0** = bloquea clientes reales · **P1** = necesario para escalar · 
 
 ### Fase 1 — Cuentas y acceso profesional (Semanas 2–3)
 
-- [ ] **F1-01 · Proveedor de email** (P0 · M)
+- [x] **F1-01 · Proveedor de email** (P0 · M)
   - Resend/Postmark/SendGrid + dominio verificado (SPF, DKIM, DMARC) y plantillas base.
 - [ ] **F1-02 · Verificación de correo** (P0 · M)
   - Token de un uso, expiración, reenvío y bloqueo suave de acciones sensibles hasta verificar.
-- [ ] **F1-03 · Recuperación de contraseña** (P0 · M)
+  - _Estado: token, expiración, reenvío y pantalla de verificación listos. Falta bloquear acciones sensibles hasta verificar._
+- [x] **F1-03 · Recuperación de contraseña** (P0 · M)
   - Token hasheado en base, 30 min, un solo uso, rate limit y email genérico (no revelar si el correo existe).
-- [ ] **F1-04 · Invitaciones de equipo** (P0 · L)
+- [x] **F1-04 · Invitaciones de equipo** (P0 · L)
   - El propietario invita por correo con rol, sede y permisos; el empleado define su contraseña.
   - Eliminar el flujo actual donde el propietario conoce la contraseña del empleado.
-- [ ] **F1-05 · Sesiones y refresh tokens** (P0 · L)
+- [x] **F1-05 · Sesiones y refresh tokens** (P0 · L)
   - Access token de 15–30 min + refresh rotation en cookie `HttpOnly; Secure; SameSite`.
   - Logout real, “cerrar todas las sesiones” y revocación al cambiar contraseña o desactivar usuario.
-- [ ] **F1-06 · Revocación por `security stamp`/token version** (P0 · M)
+- [x] **F1-06 · Revocación por `security stamp`/token version** (P0 · M)
   - Un JWT viejo deja de servir aunque no haya expirado.
 - [ ] **F1-07 · Protección de login** (P0 · M)
   - Rate limit por IP y por cuenta, bloqueo temporal, CAPTCHA (Turnstile) en registro/login y auditoría de intentos fallidos.
-- [ ] **F1-08 · Hash de contraseñas** (P1 · S)
+  - _Estado: rate limit por IP, bloqueo temporal y auditoría listos. Faltan rate limit por cuenta y CAPTCHA._
+- [x] **F1-08 · Hash de contraseñas** (P1 · S)
   - Subir PBKDF2 a 600k iteraciones (o Argon2id) y rehash transparente al iniciar sesión.
 - [ ] **F1-09 · 2FA opcional para Owner/Admin** (P2 · M)
   - TOTP + códigos de recuperación.
-- [ ] **F1-10 · Endurecer transporte y cabeceras** (P0 · S)
+- [x] **F1-10 · Endurecer transporte y cabeceras** (P0 · S)
   - `UseForwardedHeaders`, HTTPS/HSTS, CSP, `Permissions-Policy`, CORS estricto sin fallback abierto.
-- [ ] **F1-11 · Sesión en el frontend** (P0 · M)
+- [x] **F1-11 · Sesión en el frontend** (P0 · M)
   - Dejar de guardar el JWT en `localStorage`; access token en memoria + refresh cookie, o cookie `HttpOnly` con CSRF.
   - Manejo central de 401, refresh silencioso y logout automático.
 - [ ] **F1-12 · Auditoría de seguridad** (P1 · S)
   - Registrar login, logout, cambios de contraseña, 2FA, invitaciones y accesos denegados.
+  - _Estado: se registran login, reset/cambio de contraseña, verificación, invitaciones y logout-all. Faltan 2FA y accesos denegados._
 
 **Salida de fase:** un negocio real puede registrarse, verificar su correo, invitar empleados y recuperar su cuenta sin intervención tuya.
 
