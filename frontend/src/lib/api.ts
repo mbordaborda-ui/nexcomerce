@@ -111,12 +111,22 @@ async function request<T>(
   const headers: Record<string, string> = { Accept: 'application/json', ...authHeaders() }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
 
-  const response = await fetch(buildUrl(path, options.query), {
-    method,
-    headers,
-    credentials: 'include',
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  })
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.query), {
+      method,
+      headers,
+      credentials: 'include',
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(
+      'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      0,
+      'network_error',
+    )
+  }
 
   const isPublicAuthPath =
     path.startsWith('/auth/login') ||
@@ -152,6 +162,8 @@ async function request<T>(
         message = text
       } else if (response.status === 404) {
         message = 'No se encontró el servidor de la API. Verifica que el backend esté desplegado y que la URL del API esté configurada.'
+      } else if (response.status === 502 || response.status === 503 || response.status === 504) {
+        message = 'El servidor de la API no está disponible en este momento. Intenta de nuevo en unos minutos.'
       } else if (response.status >= 500) {
         message = 'El servidor de la API respondió con un error. Intenta de nuevo en unos minutos.'
       }
