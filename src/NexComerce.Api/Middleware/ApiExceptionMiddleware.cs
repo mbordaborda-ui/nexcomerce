@@ -35,13 +35,27 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
     }
 }
 
-public sealed class SecurityHeadersMiddleware(RequestDelegate next)
+public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnvironment environment)
 {
     public Task InvokeAsync(HttpContext context)
     {
-        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        context.Response.Headers["X-Frame-Options"] = "DENY";
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        var headers = context.Response.Headers;
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["X-Frame-Options"] = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+
+        if (!environment.IsDevelopment())
+        {
+            headers["Content-Security-Policy"] =
+                "default-src 'self'; img-src 'self' data: blob: https:; " +
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                "script-src 'self' 'unsafe-inline'; connect-src 'self' https:; " +
+                "font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'none'; " +
+                "base-uri 'self'; form-action 'self'";
+        }
+
         return next(context);
     }
 }

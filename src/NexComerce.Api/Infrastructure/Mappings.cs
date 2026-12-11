@@ -16,7 +16,11 @@ public static class Map
 {
     public static UserDto ToDto(this User u, string? branchName = null) => new(
         u.Id, u.FullName, u.Email, u.Phone, u.Role.ToString(), u.BranchId, branchName, u.AvatarUrl,
-        u.IsActive, u.PermissionList(), u.LastLoginAt, u.CreatedAt);
+        u.IsActive, u.PermissionList(), u.LastLoginAt, u.CreatedAt, u.EmailVerifiedAt is not null);
+
+    public static InvitationDto ToDto(this UserInvitation i, string? branchName = null, string? status = null) => new(
+        i.Id, i.Email, i.FullName, i.Role.ToString(), i.BranchId, branchName, i.PermissionList(),
+        i.ExpiresAt, i.CreatedAt, status ?? (i.AcceptedAt is not null ? "Accepted" : i.RevokedAt is not null ? "Revoked" : i.ExpiresAt <= DateTime.UtcNow ? "Expired" : "Pending"));
 
     public static BranchDto ToDto(this Branch b, int usersCount = 0) => new(
         b.Id, b.Name, b.Code, b.Address, b.City, b.Phone, b.IsMain, b.IsActive, usersCount, b.CreatedAt);

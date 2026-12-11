@@ -13,12 +13,36 @@ public class JwtOptions
     public string Key { get; set; } = "nexcomerce-super-secret-development-key-change-me-2026";
     public string Issuer { get; set; } = "NexComerce";
     public string Audience { get; set; } = "NexComerceApp";
-    public int ExpirationMinutes { get; set; } = 1440;
+    /// <summary>Access token lifetime. Keep it short; the refresh cookie renews the session.</summary>
+    public int ExpirationMinutes { get; set; } = 30;
+    /// <summary>Refresh token/session lifetime when the user chooses "recordarme".</summary>
+    public int RefreshTokenDays { get; set; } = 30;
+    public int RefreshTokenHoursWithoutRemember { get; set; } = 12;
+}
+
+public static class SecureToken
+{
+    public static string Create(int bytes = 32)
+    {
+        var buffer = RandomNumberGenerator.GetBytes(bytes);
+        return Convert.ToBase64String(buffer).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+
+    public static string Hash(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    public static bool FixedTimeEquals(string? left, string? right)
+    {
+        if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right)) return false;
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(left), Encoding.UTF8.GetBytes(right));
+    }
 }
 
 public static class PasswordHasher
 {
-    private const int Iterations = 120_000;
+    // OWASP 2023+ recommendation for PBKDF2-HMAC-SHA256.
+    private const int Iterations = 600_000;
     private const int SaltSize = 16;
     private const int KeySize = 32;
 
@@ -46,6 +70,14 @@ public static class PasswordHasher
             return false;
         }
     }
+
+    /// <summary>True when an existing hash should be upgraded after a successful login.</summary>
+    public static bool NeedsRehash(string stored)
+    {
+        var parts = stored.Split('.');
+        return parts.Length != 4 || parts[0] != "v1" ||
+               !int.TryParse(parts[1], out var iterations) || iterations < Iterations;
+    }
 }
 
 public sealed class JwtTokenService(JwtOptions options)
@@ -63,7 +95,9 @@ public sealed class JwtTokenService(JwtOptions options)
             new("tenant_name", tenant.Name),
             new("tenant_slug", tenant.Slug),
             new("branch_id", user.BranchId?.ToString() ?? string.Empty),
-            new("permissions", string.Join(',', user.PermissionList()))
+            new("permissions", string.Join(',', user.PermissionList())),
+            new("security_stamp", user.SecurityStamp),
+            new("email_verified", (user.EmailVerifiedAt is not null).ToString().ToLowerInvariant())
         };
 
         var credentials = new SigningCredentials(

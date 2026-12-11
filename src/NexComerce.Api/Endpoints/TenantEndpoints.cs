@@ -76,6 +76,7 @@ public static class TeamEndpoints
     {
         var group = app.MapGroup("/api/team").WithTags("Equipo").RequireAuthorization();
 
+        // ── Active members ──────────────────────────────────────────────────
         group.MapGet("/users", async (AppDbContext db) =>
         {
             var users = await db.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync();
@@ -85,52 +86,17 @@ public static class TeamEndpoints
                 u.BranchId != null && branches.TryGetValue(u.BranchId.Value, out var bn) ? bn : null)).ToList());
         }).RequirePermission(Permissions.EmployeesManage);
 
-        group.MapPost("/users", async (CreateUserRequest request, AppDbContext db, CurrentUser current) =>
-        {
-            var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
-            var plan = AuthEndpoints.BuildPlan(tenant);
-            if (await db.Users.CountAsync() >= plan.UserLimit)
-                Guard.BadRequest($"Tu plan {plan.Plan} permite hasta {plan.UserLimit} usuarios. Actualiza tu plan para agregar más.");
-            var email = Guard.Require(request.Email, "El correo es obligatorio.").ToLowerInvariant();
-            if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email))
-                throw new ApiException("Ya existe una cuenta con este correo.", 409, "email_taken");
-            if (request.Password is null || request.Password.Length < 8)
-                Guard.BadRequest("La contraseña debe tener al menos 8 caracteres.");
-            if (!Enum.TryParse<UserRole>(request.Role, true, out var role)) role = UserRole.Cashier;
-            if (role == UserRole.Owner && current.Role != UserRole.Owner) Guard.Forbidden("Solo el propietario puede crear otro propietario.");
-            if (request.BranchId.HasValue && !await db.Branches.AnyAsync(b => b.Id == request.BranchId))
-                Guard.BadRequest("La sucursal indicada no existe.");
-
-            var permissions = request.Permissions is not null
-                ? request.Permissions.Where(p => Permissions.All.Contains(p)).ToArray()
-                : Permissions.DefaultFor(role);
-            var user = new User
-            {
-                FullName = Guard.Require(request.FullName, "El nombre es obligatorio."),
-                Email = email,
-                PasswordHash = PasswordHasher.Hash(request.Password),
-                Phone = request.Phone,
-                Role = role,
-                BranchId = request.BranchId,
-                Permissions = string.Join(',', permissions)
-            };
-            db.Users.Add(user);
-            db.AuditLogs.Add(new AuditLog
-            {
-                UserId = current.Id, UserName = current.Name, Action = "user.created", Entity = "User",
-                EntityId = user.Id.ToString(), Details = $"Empleado {user.FullName} ({role})"
-            });
-            await db.SaveChangesAsync();
-            var branch = user.BranchId == null ? null : await db.Branches.FirstOrDefaultAsync(b => b.Id == user.BranchId);
-            return Results.Created($"/api/team/users/{user.Id}", user.ToDto(branch?.Name));
-        }).RequirePermission(Permissions.EmployeesManage);
-
-        group.MapPut("/users/{id:guid}", async (Guid id, UpdateUserRequest request, AppDbContext db, CurrentUser current) =>
+        group.MapPut("/users/{id:guid}", async (Guid id, UpdateUserRequest request, AppDbContext db,
+            CurrentUser current, AuthSessionService sessions) =>
         {
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id) ?? throw new ApiException("Usuario no encontrado.", 404);
             if (user.Role == UserRole.Owner && current.Role != UserRole.Owner) Guard.Forbidden("No puedes modificar al propietario.");
             if (!Enum.TryParse<UserRole>(request.Role, true, out var role)) role = user.Role;
+            if (role == UserRole.Owner && current.Role != UserRole.Owner) Guard.Forbidden("Solo el propietario puede asignar ese rol.");
             if (id == current.Id && !request.IsActive) Guard.BadRequest("No puedes desactivar tu propio usuario.");
+            if (request.BranchId.HasValue && !await db.Branches.AnyAsync(b => b.Id == request.BranchId))
+                Guard.BadRequest("La sucursal indicada no existe.");
+
             user.FullName = Guard.Require(request.FullName, "El nombre es obligatorio.");
             user.Phone = request.Phone;
             user.Role = role;
@@ -138,23 +104,41 @@ public static class TeamEndpoints
             user.IsActive = request.IsActive;
             if (request.Permissions is not null)
                 user.Permissions = string.Join(',', request.Permissions.Where(p => Permissions.All.Contains(p)));
-            if (!string.IsNullOrWhiteSpace(request.Password))
+
+            if (!request.IsActive)
             {
-                if (request.Password.Length < 8) Guard.BadRequest("La contraseña debe tener al menos 8 caracteres.");
-                user.PasswordHash = PasswordHasher.Hash(request.Password);
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+                await sessions.RevokeAllAsync(user.Id, "user_deactivated");
             }
+
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = current.TenantId, UserId = current.Id, UserName = current.Name,
+                Action = "user.updated", Entity = "User", EntityId = user.Id.ToString(),
+                Details = $"Empleado {user.FullName} ({role}) activo={request.IsActive}"
+            });
             await db.SaveChangesAsync();
+
             var branch = user.BranchId == null ? null : await db.Branches.FirstOrDefaultAsync(b => b.Id == user.BranchId);
             return Results.Ok(user.ToDto(branch?.Name));
         }).RequirePermission(Permissions.EmployeesManage);
 
-        group.MapDelete("/users/{id:guid}", async (Guid id, AppDbContext db, CurrentUser current) =>
+        group.MapDelete("/users/{id:guid}", async (Guid id, AppDbContext db, CurrentUser current,
+            AuthSessionService sessions) =>
         {
             if (id == current.Id) Guard.BadRequest("No puedes desactivar tu propio usuario.");
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id) ?? throw new ApiException("Usuario no encontrado.", 404);
             if (user.Role == UserRole.Owner) Guard.BadRequest("No puedes desactivar al propietario del negocio.");
             user.IsActive = false;
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = current.TenantId, UserId = current.Id, UserName = current.Name,
+                Action = "user.deactivated", Entity = "User", EntityId = user.Id.ToString(),
+                Details = $"Empleado {user.FullName} desactivado"
+            });
             await db.SaveChangesAsync();
+            await sessions.RevokeAllAsync(user.Id, "user_deactivated");
             return Results.Ok(new { message = "Usuario desactivado." });
         }).RequirePermission(Permissions.EmployeesManage);
 
@@ -171,6 +155,124 @@ public static class TeamEndpoints
         group.MapGet("/permissions", () => Results.Ok(PermissionCatalog.Select(p => new { p.Key, p.Label, p.Group, assigned = false })))
             .RequirePermission(Permissions.EmployeesManage);
 
+        // ── Invitations ─────────────────────────────────────────────────────
+        group.MapGet("/invitations", async (AppDbContext db) =>
+        {
+            var invitations = await db.UserInvitations.AsNoTracking()
+                .OrderByDescending(i => i.CreatedAt).ToListAsync();
+            var branchIds = invitations.Where(i => i.BranchId != null).Select(i => i.BranchId!.Value).Distinct().ToList();
+            var branches = await db.Branches.Where(b => branchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Name);
+            return Results.Ok(invitations.Select(i => i.ToDto(
+                i.BranchId != null && branches.TryGetValue(i.BranchId.Value, out var bn) ? bn : null)).ToList());
+        }).RequirePermission(Permissions.EmployeesManage);
+
+        group.MapPost("/invitations", async (CreateInvitationRequest request, AppDbContext db, CurrentUser current,
+            IEmailSender email, EmailOptions emailOptions, IConfiguration config) =>
+        {
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
+            var plan = AuthEndpoints.BuildPlan(tenant);
+            var activeUsers = await db.Users.CountAsync();
+            var pendingInvites = await db.UserInvitations.CountAsync(i =>
+                i.AcceptedAt == null && i.RevokedAt == null && i.ExpiresAt > DateTime.UtcNow);
+            if (activeUsers + pendingInvites >= plan.UserLimit)
+                Guard.BadRequest($"Tu plan {plan.Plan} permite hasta {plan.UserLimit} usuarios. Actualiza tu plan para invitar más.");
+
+            var emailAddress = Guard.Require(request.Email, "El correo es obligatorio.").ToLowerInvariant();
+            if (!emailAddress.Contains('@') || !emailAddress.Contains('.'))
+                Guard.BadRequest("Ingresa un correo electrónico válido.");
+            if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == emailAddress))
+                throw new ApiException("Ya existe una cuenta con este correo.", 409, "email_taken");
+            if (await db.UserInvitations.AnyAsync(i => i.Email == emailAddress && i.AcceptedAt == null &&
+                    i.RevokedAt == null && i.ExpiresAt > DateTime.UtcNow))
+                throw new ApiException("Ya hay una invitación pendiente para este correo.", 409, "invitation_pending");
+
+            if (!Enum.TryParse<UserRole>(request.Role, true, out var role)) role = UserRole.Cashier;
+            if (role == UserRole.Owner && current.Role != UserRole.Owner)
+                Guard.Forbidden("Solo el propietario puede invitar a otro propietario.");
+            if (request.BranchId.HasValue && !await db.Branches.AnyAsync(b => b.Id == request.BranchId))
+                Guard.BadRequest("La sucursal indicada no existe.");
+
+            var permissions = request.Permissions is not null
+                ? request.Permissions.Where(p => Permissions.All.Contains(p)).ToArray()
+                : Permissions.DefaultFor(role);
+
+            var raw = SecureToken.Create();
+            var invitation = new UserInvitation
+            {
+                TenantId = current.TenantId,
+                Email = emailAddress,
+                FullName = Guard.Require(request.FullName, "El nombre es obligatorio."),
+                Role = role,
+                BranchId = request.BranchId,
+                Phone = request.Phone,
+                Permissions = string.Join(',', permissions),
+                TokenHash = SecureToken.Hash(raw),
+                ExpiresAt = DateTime.UtcNow.AddDays(config.GetValue("Auth:InvitationDays", 7)),
+                InvitedByUserId = current.Id,
+                InvitedByName = current.Name,
+                LastSentAt = DateTime.UtcNow
+            };
+            db.UserInvitations.Add(invitation);
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = current.TenantId, UserId = current.Id, UserName = current.Name,
+                Action = "invitation.created", Entity = "UserInvitation", EntityId = invitation.Id.ToString(),
+                Details = $"Invitación para {invitation.Email} ({role})"
+            });
+            await db.SaveChangesAsync();
+
+            var link = EmailTemplates.Link(emailOptions, "invite", raw);
+            await TrySend(() => email.SendAsync(EmailTemplates.Invitation(invitation.Email, invitation.FullName,
+                tenant.Name, role.ToString(), link)));
+
+            var branch = invitation.BranchId is null ? null : await db.Branches.FirstOrDefaultAsync(b => b.Id == invitation.BranchId);
+            return Results.Created($"/api/team/invitations/{invitation.Id}", invitation.ToDto(branch?.Name));
+        }).RequirePermission(Permissions.EmployeesManage);
+
+        group.MapPost("/invitations/{id:guid}/resend", async (Guid id, AppDbContext db, CurrentUser current,
+            IEmailSender email, EmailOptions emailOptions, IConfiguration config) =>
+        {
+            var invitation = await db.UserInvitations.FirstOrDefaultAsync(i => i.Id == id)
+                ?? throw new ApiException("Invitación no encontrada.", 404);
+            if (invitation.AcceptedAt is not null) Guard.BadRequest("Esta invitación ya fue aceptada.");
+            if (invitation.RevokedAt is not null) Guard.BadRequest("Esta invitación fue cancelada.");
+
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
+            var raw = SecureToken.Create();
+            invitation.TokenHash = SecureToken.Hash(raw);
+            invitation.ExpiresAt = DateTime.UtcNow.AddDays(config.GetValue("Auth:InvitationDays", 7));
+            invitation.LastSentAt = DateTime.UtcNow;
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = current.TenantId, UserId = current.Id, UserName = current.Name,
+                Action = "invitation.resent", Entity = "UserInvitation", EntityId = invitation.Id.ToString(),
+                Details = $"Reenvío a {invitation.Email}"
+            });
+            await db.SaveChangesAsync();
+
+            var link = EmailTemplates.Link(emailOptions, "invite", raw);
+            await TrySend(() => email.SendAsync(EmailTemplates.Invitation(invitation.Email, invitation.FullName,
+                tenant.Name, invitation.Role.ToString(), link)));
+            return Results.Ok(new { message = "Invitación reenviada." });
+        }).RequirePermission(Permissions.EmployeesManage);
+
+        group.MapDelete("/invitations/{id:guid}", async (Guid id, AppDbContext db, CurrentUser current) =>
+        {
+            var invitation = await db.UserInvitations.FirstOrDefaultAsync(i => i.Id == id)
+                ?? throw new ApiException("Invitación no encontrada.", 404);
+            if (invitation.AcceptedAt is not null) Guard.BadRequest("Esta invitación ya fue aceptada.");
+            invitation.RevokedAt = DateTime.UtcNow;
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = current.TenantId, UserId = current.Id, UserName = current.Name,
+                Action = "invitation.revoked", Entity = "UserInvitation", EntityId = invitation.Id.ToString(),
+                Details = $"Invitación cancelada para {invitation.Email}"
+            });
+            await db.SaveChangesAsync();
+            return Results.Ok(new { message = "Invitación cancelada." });
+        }).RequirePermission(Permissions.EmployeesManage);
+
+        // ── Branches ────────────────────────────────────────────────────────
         group.MapGet("/branches", async (AppDbContext db) =>
         {
             var branches = await db.Branches.AsNoTracking().OrderByDescending(b => b.IsMain).ThenBy(b => b.Name).ToListAsync();
@@ -227,5 +329,11 @@ public static class TeamEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(new { message = "Sucursal desactivada." });
         }).RequirePermission(Permissions.EmployeesManage);
+    }
+
+    private static async Task TrySend(Func<Task> send)
+    {
+        try { await send(); }
+        catch { /* Email failures must not roll back the invitation. */ }
     }
 }

@@ -106,7 +106,14 @@ public static class DbSeeder
             Permissions = string.Join(',', Permissions.DefaultFor(UserRole.Warehouse)),
             CreatedAt = now.AddDays(-30)
         };
-        db.Users.AddRange(owner, manager, cashier, warehouse);
+        var seededUsers = new[] { owner, manager, cashier, warehouse };
+        foreach (var seededUser in seededUsers)
+        {
+            seededUser.SecurityStamp = Guid.NewGuid().ToString("N");
+            seededUser.EmailVerifiedAt = now;
+            seededUser.PasswordChangedAt = now;
+        }
+        db.Users.AddRange(seededUsers);
 
         var categories = new List<Category>
         {

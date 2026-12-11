@@ -19,11 +19,15 @@ public record RegisterRequest(
     string BusinessName, string FullName, string Email, string Password,
     string? Phone, string? BusinessType, string? Country, string? Currency, string? CurrencySymbol);
 
-public record LoginRequest(string Email, string Password);
+public record LoginRequest(string Email, string Password, bool RememberMe = false);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public record UpdateProfileRequest(string FullName, string? Phone, string? AvatarUrl);
+public record ForgotPasswordRequest(string Email);
+public record ResetPasswordRequest(string Token, string NewPassword);
+public record VerifyEmailRequest(string Token);
+public record ResendVerificationRequest(string? Email);
 
-public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions);
+public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, bool EmailVerified);
 public record MeResponse(UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, PlanInfoDto Plan, UsageDto Usage);
 public record PlanInfoDto(string Plan, int UserLimit, int BranchLimit, int ProductLimit, DateTime? TrialEndsAt);
 public record UsageDto(int Users, int Branches, int Products, int Customers, int SalesThisMonth, int WhatsAppMessagesThisMonth);
@@ -31,12 +35,27 @@ public record BranchMiniDto(Guid Id, string Name);
 
 // ── Users / team ────────────────────────────────────────────────────────────
 public record UserDto(Guid Id, string FullName, string Email, string? Phone, string Role, Guid? BranchId,
-    string? BranchName, string? AvatarUrl, bool IsActive, string[] Permissions, DateTime? LastLoginAt, DateTime CreatedAt);
+    string? BranchName, string? AvatarUrl, bool IsActive, string[] Permissions, DateTime? LastLoginAt, DateTime CreatedAt,
+    bool EmailVerified);
 
-public record CreateUserRequest(string FullName, string Email, string Password, string Role, Guid? BranchId,
+public record CreateUserRequest(string FullName, string Email, string Role, Guid? BranchId,
     string? Phone, string[]? Permissions);
 
-public record UpdateUserRequest(string FullName, string Role, Guid? BranchId, string? Phone, string[]? Permissions, bool IsActive, string? Password = null);
+public record UpdateUserRequest(string FullName, string Role, Guid? BranchId, string? Phone, string[]? Permissions, bool IsActive);
+
+public record CreateInvitationRequest(string FullName, string Email, string Role, Guid? BranchId,
+    string? Phone, string[]? Permissions);
+
+public record InvitationDto(Guid Id, string Email, string FullName, string Role, Guid? BranchId, string? BranchName,
+    string[] Permissions, DateTime ExpiresAt, DateTime CreatedAt, string Status);
+
+public record InvitationPreviewDto(Guid Id, string BusinessName, string Email, string FullName, string Role,
+    string? BranchName, DateTime ExpiresAt);
+
+public record AcceptInvitationRequest(string Token, string FullName, string Password, string? Phone);
+
+public record SessionDto(Guid SessionId, string? IpAddress, string? UserAgent, DateTime CreatedAt,
+    DateTime LastUsedAt, DateTime ExpiresAt, bool Current);
 
 public record BranchDto(Guid Id, string Name, string Code, string? Address, string? City, string? Phone,
     bool IsMain, bool IsActive, int UsersCount, DateTime CreatedAt);

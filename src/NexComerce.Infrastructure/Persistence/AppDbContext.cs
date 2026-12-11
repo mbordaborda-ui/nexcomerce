@@ -23,6 +23,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserInvitation> UserInvitations => Set<UserInvitation>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
@@ -63,8 +65,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         {
             e.HasIndex(x => x.Email).IsUnique();
             e.Property(x => x.Email).HasMaxLength(200).IsRequired();
+            e.Property(x => x.SecurityStamp).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.EmailVerificationTokenHash);
+            e.HasIndex(x => x.PasswordResetTokenHash);
             e.HasOne(x => x.Tenant).WithMany(t => t.Users).HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<UserInvitation>(e =>
+        {
+            e.Property(x => x.Email).HasMaxLength(200).IsRequired();
+            e.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Email });
+            e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<RefreshToken>(e =>
+        {
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.UserId, x.SessionId });
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Branch>(e =>
@@ -194,6 +218,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
 
         // Universal tenant isolation: every tenant-owned entity is filtered automatically.
         modelBuilder.Entity<User>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<UserInvitation>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RefreshToken>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Branch>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Category>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Product>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);

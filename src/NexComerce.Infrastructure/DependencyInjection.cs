@@ -32,6 +32,14 @@ public static class DependencyInjection
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddSingleton(configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions());
         services.AddSingleton<JwtTokenService>();
+        services.AddScoped<AuthSessionService>();
+
+        var emailOptions = configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
+        services.AddSingleton(emailOptions);
+        if (emailOptions.Provider.Equals("Resend", StringComparison.OrdinalIgnoreCase))
+            services.AddHttpClient<IEmailSender, ResendEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, LogEmailSender>();
 
         var whatsAppOptions = configuration.GetSection("WhatsApp").Get<WhatsAppOptions>() ?? new WhatsAppOptions();
         services.AddSingleton(whatsAppOptions);

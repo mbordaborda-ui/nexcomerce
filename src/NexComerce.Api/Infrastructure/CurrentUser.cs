@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using NexComerce.Domain.Common;
 
@@ -44,8 +45,11 @@ public sealed class ApiException(string message, int statusCode = 400, string? c
 
 public static class Guard
 {
+    [DoesNotReturn]
     public static void NotFound(string message) => throw new ApiException(message, 404);
+    [DoesNotReturn]
     public static void Forbidden(string message) => throw new ApiException(message, 403);
+    [DoesNotReturn]
     public static void BadRequest(string message) => throw new ApiException(message, 400);
     public static string Require(string? value, string message) =>
         string.IsNullOrWhiteSpace(value) ? throw new ApiException(message) : value.Trim();

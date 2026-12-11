@@ -878,3 +878,199 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "AccessFailedCount" integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "EmailVerificationExpiresAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "EmailVerificationTokenHash" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "EmailVerifiedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "LockoutEnd" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "PasswordChangedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "PasswordResetExpiresAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "PasswordResetTokenHash" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    ALTER TABLE "Users" ADD "SecurityStamp" character varying(64) NOT NULL DEFAULT '';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    UPDATE "Users" SET "SecurityStamp" = replace(gen_random_uuid()::text, '-', '') WHERE "SecurityStamp" = '';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE TABLE "RefreshTokens" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "SessionId" uuid NOT NULL,
+        "TokenHash" character varying(64) NOT NULL,
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "RevokedAt" timestamp with time zone,
+        "ReplacedByTokenHash" text,
+        "CreatedByIp" text,
+        "UserAgent" text,
+        "LastUsedAt" timestamp with time zone NOT NULL,
+        "RevokeReason" text,
+        "Persistent" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone,
+        "TenantId" uuid NOT NULL,
+        CONSTRAINT "PK_RefreshTokens" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_RefreshTokens_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE TABLE "UserInvitations" (
+        "Id" uuid NOT NULL,
+        "Email" character varying(200) NOT NULL,
+        "FullName" character varying(160) NOT NULL,
+        "Role" integer NOT NULL,
+        "BranchId" uuid,
+        "Phone" text,
+        "Permissions" text NOT NULL,
+        "TokenHash" character varying(64) NOT NULL,
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "AcceptedAt" timestamp with time zone,
+        "RevokedAt" timestamp with time zone,
+        "LastSentAt" timestamp with time zone,
+        "InvitedByUserId" uuid NOT NULL,
+        "InvitedByName" text NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone,
+        "TenantId" uuid NOT NULL,
+        CONSTRAINT "PK_UserInvitations" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_UserInvitations_Branches_BranchId" FOREIGN KEY ("BranchId") REFERENCES "Branches" ("Id") ON DELETE SET NULL
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_Users_EmailVerificationTokenHash" ON "Users" ("EmailVerificationTokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_Users_PasswordResetTokenHash" ON "Users" ("PasswordResetTokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_RefreshTokens_ExpiresAt" ON "RefreshTokens" ("ExpiresAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_RefreshTokens_TenantId_UserId_SessionId" ON "RefreshTokens" ("TenantId", "UserId", "SessionId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE UNIQUE INDEX "IX_RefreshTokens_TokenHash" ON "RefreshTokens" ("TokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_RefreshTokens_UserId" ON "RefreshTokens" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_UserInvitations_BranchId" ON "UserInvitations" ("BranchId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE INDEX "IX_UserInvitations_TenantId_Email" ON "UserInvitations" ("TenantId", "Email");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    CREATE UNIQUE INDEX "IX_UserInvitations_TokenHash" ON "UserInvitations" ("TokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261211154129_AuthSecurity') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261211154129_AuthSecurity', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

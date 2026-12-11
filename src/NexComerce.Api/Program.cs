@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using NexComerce.Api.Endpoints;
@@ -13,12 +15,23 @@ using NexComerce.Infrastructure.Tenancy;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var isProduction = builder.Environment.IsProduction();
 
 builder.Services.AddNexComerceInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CurrentUser>();
+builder.Services.AddScoped<AuthCookieService>();
 builder.Services.AddProblemDetails();
 
+// ── Forwarded headers (Render/Netlify/any reverse proxy) ────────────────────
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// ── JWT authentication ──────────────────────────────────────────────────────
 var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -32,22 +45,47 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(2),
+            ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = ClaimTypes.Name,
             RoleClaimType = ClaimTypes.Role
         };
     });
 builder.Services.AddAuthorization();
 
+// ── CORS: explicit origins + credentials (cookies), never wildcard ──────────
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+if (corsOrigins.Length == 0 && builder.Environment.IsDevelopment())
+{
+    corsOrigins = ["http://localhost:5173", "http://localhost:4173"];
+}
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("frontend", policy =>
     {
-        if (corsOrigins.Length == 0) policy.AllowAnyOrigin();
-        else policy.WithOrigins(corsOrigins);
-        policy.AllowAnyHeader().AllowAnyMethod();
+        if (corsOrigins.Length > 0)
+        {
+            policy.WithOrigins(corsOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }
     });
+});
+
+// ── Rate limiting for auth endpoints ────────────────────────────────────────
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 });
 
 builder.Services.AddOpenApi();
@@ -58,9 +96,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+if (isProduction) ValidateConfiguration(app.Configuration, app.Logger);
+
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<ApiExceptionMiddleware>();
+
+if (isProduction)
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 app.UseCors("frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 
 // Resolve the tenant from the signed JWT into the ambient context used by every query filter.
@@ -76,7 +125,7 @@ app.Use(async (context, next) =>
 });
 
 // Refresh role, branch and permissions from the database on every authenticated request.
-// This makes permission changes and deactivations effective immediately, without waiting for the JWT to expire.
+// This makes permission changes, security-stamp resets and deactivations effective immediately.
 app.Use(async (context, next) =>
 {
     if (context.User.Identity?.IsAuthenticated == true &&
@@ -91,6 +140,15 @@ app.Use(async (context, next) =>
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsJsonAsync(new { message = "Tu usuario ya no está activo. Contacta al administrador." });
+            return;
+        }
+
+        // A rotated (or missing) security stamp invalidates previously issued access tokens.
+        var stamp = context.User.FindFirstValue("security_stamp");
+        if (string.IsNullOrEmpty(stamp) || stamp != user.SecurityStamp)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new { message = "Tu sesión ya no es válida. Inicia sesión de nuevo." });
             return;
         }
 
@@ -131,6 +189,15 @@ app.MapGet("/health", async (AppDbContext db) =>
     return canConnect
         ? Results.Ok(new { status = "healthy", database = db.Database.ProviderName, timestamp = DateTime.UtcNow })
         : Results.Json(new { status = "unhealthy" }, statusCode: 503);
+}).AllowAnonymous();
+
+app.MapGet("/health/live", () => Results.Ok(new { status = "live", timestamp = DateTime.UtcNow })).AllowAnonymous();
+app.MapGet("/health/ready", async (AppDbContext db) =>
+{
+    var canConnect = db.Database.IsInMemory() || await db.Database.CanConnectAsync();
+    return canConnect
+        ? Results.Ok(new { status = "ready", database = db.Database.ProviderName, timestamp = DateTime.UtcNow })
+        : Results.Json(new { status = "not_ready" }, statusCode: 503);
 }).AllowAnonymous();
 
 app.MapAuthEndpoints();
@@ -179,3 +246,45 @@ static async Task InitializeDatabaseAsync(WebApplication app)
         logger.LogInformation("Seed data verified.");
     }
 }
+
+static void ValidateConfiguration(IConfiguration config, ILogger logger)
+{
+    var errors = new List<string>();
+
+    var jwtKey = config["Jwt:Key"] ?? string.Empty;
+    if (jwtKey.Length < 64 || jwtKey.Contains("CHANGE_THIS", StringComparison.OrdinalIgnoreCase))
+        errors.Add("Jwt:Key debe ser un secreto aleatorio de al menos 64 caracteres.");
+
+    var encryptionKey = config["WhatsApp:EncryptionKey"] ?? string.Empty;
+    if (encryptionKey.Length < 32 || encryptionKey.Contains("CHANGE_", StringComparison.OrdinalIgnoreCase))
+        errors.Add("WhatsApp:EncryptionKey debe ser un secreto aleatorio de al menos 32 caracteres.");
+
+    var frontendUrl = config["App:FrontendUrl"] ?? string.Empty;
+    if (string.IsNullOrWhiteSpace(frontendUrl) || !Uri.TryCreate(frontendUrl, UriKind.Absolute, out _))
+        errors.Add("App:FrontendUrl debe ser una URL absoluta pública.");
+
+    var emailFrontendUrl = config["Email:FrontendUrl"] ?? string.Empty;
+    if (string.IsNullOrWhiteSpace(emailFrontendUrl) || !Uri.TryCreate(emailFrontendUrl, UriKind.Absolute, out _) ||
+        emailFrontendUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+        errors.Add("Email:FrontendUrl debe ser la URL pública usada en los enlaces de correo.");
+
+    var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? [];
+    if (origins.Length == 0)
+        errors.Add("Cors:Origins debe declarar los orígenes permitidos en producción.");
+
+    var emailProvider = config["Email:Provider"] ?? "Log";
+    if (emailProvider.Equals("Log", StringComparison.OrdinalIgnoreCase))
+        errors.Add("Email:Provider no puede ser 'Log' en producción.");
+    if (emailProvider.Equals("Resend", StringComparison.OrdinalIgnoreCase) &&
+        string.IsNullOrWhiteSpace(config["Email:ApiKey"]))
+        errors.Add("Email:ApiKey es obligatoria cuando Email:Provider es 'Resend'.");
+
+    if (errors.Count > 0)
+    {
+        foreach (var error in errors) logger.LogCritical("Configuración inválida: {Error}", error);
+        throw new InvalidOperationException(
+            "La configuración de producción es insegura:\n- " + string.Join("\n- ", errors));
+    }
+}
+
+public partial class Program;
