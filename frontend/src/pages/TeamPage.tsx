@@ -471,7 +471,7 @@ export function TeamPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Tu plan actual</p>
                 <p className="font-display text-[22px] font-extrabold text-ink">{plan?.plan ?? session?.tenant.plan}</p>
               </div>
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-800 text-white"><Crown className="size-5" /></span>
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-600 text-white"><Crown className="size-5" /></span>
             </div>
             <div className="mt-4 space-y-3">
               <div>

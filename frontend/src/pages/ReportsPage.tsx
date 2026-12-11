@@ -209,15 +209,15 @@ export function ReportsPage() {
                     <AreaChart data={sales.series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                       <defs>
                         <linearGradient id="reportSales" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                          <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0.02} />
+                          <stop offset="0%" stopColor="#9A3FE5" stopOpacity={0.3} />
+                          <stop offset="100%" stopColor="#9A3FE5" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0ECFA" />
-                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#8b86a0' }} tickFormatter={(value: string) => dateShort(value)} minTickGap={26} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#8b86a0' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={54} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EFEAF6" />
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#6b6378' }} tickFormatter={(value: string) => dateShort(value)} minTickGap={26} />
+                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#6b6378' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={54} />
                       <Tooltip content={<ChartTooltip symbol={symbol} />} />
-                      <Area type="monotone" dataKey="sales" name="Ventas" stroke="#7C3AED" strokeWidth={2.4} fill="url(#reportSales)" />
+                      <Area type="monotone" dataKey="sales" name="Ventas" stroke="#820AD1" strokeWidth={2.4} fill="url(#reportSales)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -273,9 +273,9 @@ export function ReportsPage() {
                   <div className="h-[220px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={sales.byCategory} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0ECFA" />
-                        <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#8b86a0' }} interval={0} angle={-18} textAnchor="end" height={46} />
-                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#8b86a0' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={50} />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EFEAF6" />
+                        <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#6b6378' }} interval={0} angle={-18} textAnchor="end" height={46} />
+                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#6b6378' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={50} />
                         <Tooltip content={<ChartTooltip symbol={symbol} />} cursor={{ fill: '#F6F3FF' }} />
                         <Bar dataKey="total" name="Total" radius={[6, 6, 0, 0]}>
                           {sales.byCategory.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
@@ -500,7 +500,7 @@ export function ReportsPage() {
                 <p className="mt-2 font-display text-[20px] font-bold text-ink">{money(profit.expenses, symbol)}</p>
                 <p className="mt-1 text-[10px] text-muted">Operación del periodo</p>
               </div>
-              <div className={cn('card p-4', profit.netProfit >= 0 ? 'bg-gradient-to-br from-brand-600 to-brand-800 text-white' : 'bg-rose-50')}>
+              <div className={cn('card p-4', profit.netProfit >= 0 ? 'bg-brand-700 text-white' : 'bg-rose-50')}>
                 <div className="flex items-start justify-between">
                   <p className={cn('text-[11px] font-semibold uppercase tracking-wide', profit.netProfit >= 0 ? 'text-white/70' : 'text-rose-600')}>Utilidad neta</p>
                   <PieIcon className={cn('size-4', profit.netProfit >= 0 ? 'text-white/70' : 'text-rose-500')} />
@@ -519,11 +519,11 @@ export function ReportsPage() {
               <div className="h-[280px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={profit.series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0ECFA" />
-                    <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#8b86a0' }} tickFormatter={(value: string) => dateShort(value)} minTickGap={22} />
-                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#8b86a0' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={54} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EFEAF6" />
+                    <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#6b6378' }} tickFormatter={(value: string) => dateShort(value)} minTickGap={22} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9.5, fill: '#6b6378' }} tickFormatter={(value: number) => moneyShort(value, symbol)} width={54} />
                     <Tooltip content={<ChartTooltip symbol={symbol} />} cursor={{ fill: '#F6F3FF' }} />
-                    <Bar dataKey="revenue" name="Ingresos" fill="#7C3AED" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="revenue" name="Ingresos" fill="#820AD1" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="cost" name="Costos" fill="#FBBF24" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="expenses" name="Gastos" fill="#FB7185" radius={[4, 4, 0, 0]} />
                   </BarChart>

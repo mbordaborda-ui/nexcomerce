@@ -344,7 +344,7 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
 
           <div className="space-y-4">
             <div className="card overflow-hidden">
-              <div className="bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white">
+              <div className="bg-brand-700 p-5 text-white">
                 <div className="flex items-center gap-3">
                   <Avatar name={business.name} src={business.logoUrl} size="lg" className="rounded-2xl ring-white/20" />
                   <div className="min-w-0">

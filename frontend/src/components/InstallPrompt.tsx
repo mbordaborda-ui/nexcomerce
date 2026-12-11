@@ -73,7 +73,7 @@ export function InstallPrompt() {
   return (
     <div className="fixed inset-x-3 bottom-[88px] z-[60] lg:hidden">
       <div className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-white p-3 shadow-[var(--shadow-float)] animate-[slide-up_0.25s_ease-out]">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-white">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
           <Download className="size-4" />
         </span>
         <div className="min-w-0 flex-1">

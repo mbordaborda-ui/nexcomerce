@@ -288,7 +288,7 @@ export function PosPage() {
                     disabled={soldOut}
                     className={cn(
                       'group flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-2.5 text-left shadow-[var(--shadow-card)] transition-all',
-                      soldOut ? 'cursor-not-allowed opacity-55' : 'hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_12px_32px_-16px_rgba(76,29,149,0.28)]',
+                      soldOut ? 'cursor-not-allowed opacity-55' : 'hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_12px_32px_-16px_rgba(59,7,100,0.28)]',
                     )}
                   >
                     <div className="relative mb-2 w-full">
@@ -357,7 +357,7 @@ export function PosPage() {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="flex w-full items-center gap-3 rounded-2xl bg-brand-700 px-4 py-3 text-white shadow-[0_16px_34px_-12px_rgba(76,29,149,0.7)]"
+            className="flex w-full items-center gap-3 rounded-2xl bg-brand-700 px-4 py-3 text-white shadow-[0_16px_34px_-12px_rgba(59,7,100,0.7)]"
           >
             <span className="relative flex size-9 items-center justify-center rounded-xl bg-white/15">
               <ShoppingBag className="size-4.5" />

@@ -215,7 +215,7 @@ export function BillingPage() {
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card overflow-hidden">
-          <div className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-5 text-white sm:p-6">
+          <div className="relative overflow-hidden bg-brand-700 p-5 text-white sm:p-6">
             <div className="absolute -right-10 -top-16 size-56 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -406,7 +406,7 @@ export function BillingPage() {
                 key={plan.id}
                 className={cn(
                   'card relative flex flex-col p-5 transition-all',
-                  plan.recommended && 'border-brand-300 shadow-[0_18px_40px_-24px_rgba(124,58,237,0.45)]',
+                  plan.recommended && 'border-brand-300 shadow-[0_18px_40px_-24px_rgba(130,10,209,0.45)]',
                   isCurrent && 'ring-2 ring-brand-200',
                 )}
               >
@@ -624,7 +624,7 @@ export function BillingPage() {
 
             {paymentTab === 'Card' && (
               <div className="space-y-3">
-                <div className="rounded-2xl bg-gradient-to-br from-ink to-brand-900 p-4 text-white">
+                <div className="rounded-2xl bg-ink p-4 text-white">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">NexComerce Pay · demo</span>
                     <CreditCard className="size-5 text-white/70" />

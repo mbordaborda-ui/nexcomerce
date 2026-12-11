@@ -197,7 +197,7 @@ export function CashPage() {
         <div className="space-y-4">
           {current ? (
             <section className="card overflow-hidden">
-              <div className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-5 text-white sm:p-6">
+              <div className="relative overflow-hidden bg-brand-700 p-5 text-white sm:p-6">
                 <div className="absolute -right-12 -top-16 size-56 rounded-full bg-white/10 blur-2xl" />
                 <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>

@@ -64,7 +64,7 @@ const emptyProduct: ProductForm = {
 }
 
 type CategoryForm = { name: string; description: string; color: string; isActive: boolean }
-const emptyCategory: CategoryForm = { name: '', description: '', color: '#7C3AED', isActive: true }
+const emptyCategory: CategoryForm = { name: '', description: '', color: '#820AD1', isActive: true }
 
 export function ProductsPage() {
   const { session } = useAuth()
@@ -367,7 +367,7 @@ export function ProductsPage() {
                             <td>
                               {product.categoryName ? (
                                 <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted">
-                                  <span className="size-2 rounded-full" style={{ backgroundColor: product.categoryColor ?? '#7C3AED' }} />
+                                  <span className="size-2 rounded-full" style={{ backgroundColor: product.categoryColor ?? '#820AD1' }} />
                                   {product.categoryName}
                                 </span>
                               ) : <span className="text-[11px] text-muted">Sin categoría</span>}
