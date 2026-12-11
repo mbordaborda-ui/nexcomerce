@@ -25,12 +25,7 @@ import {
   Plus,
   Receipt,
   ShoppingBag,
-  Sparkles,
   TrendingUp,
-  UserRound,
-  Users,
-  Wallet,
-  AlertTriangle,
   Bot,
 } from 'lucide-react'
 import { api } from '../lib/api'
@@ -97,89 +92,126 @@ export function DashboardPage() {
   const hasCategories = data.categorySales.length > 0
 
   const quickActions = [
-    ...(canManageSales ? [{ to: '/pos', label: 'Nueva venta', hint: 'Cobra en segundos', icon: ShoppingBag, className: 'bg-brand-600 text-white' }] : []),
-    ...(canManageProducts ? [{ to: '/products', label: 'Agregar producto', hint: 'Catálogo e inventario', icon: Package, className: 'bg-white text-ink border border-line' }] : []),
-    ...(canManageWhatsApp ? [{ to: '/whatsapp', label: 'Ver WhatsApp', hint: `${data.whatsAppOpen} conversaciones`, icon: MessageCircle, className: 'bg-white text-ink border border-line' }] : []),
-    ...(canViewReports ? [{ to: '/reports', label: 'Reportes', hint: 'Analiza tu negocio', icon: BarChart3, className: 'bg-white text-ink border border-line' }] : []),
-    { to: '/account', label: 'Mi cuenta', hint: 'Perfil y permisos', icon: UserRound, className: 'bg-white text-ink border border-line' },
+    ...(canManageSales ? [{ to: '/pos', label: 'Nueva venta', hint: 'Cobra en segundos', icon: ShoppingBag }] : []),
+    ...(canManageProducts ? [{ to: '/products', label: 'Productos', hint: 'Catálogo e inventario', icon: Package }] : []),
+    ...(canManageWhatsApp ? [{ to: '/whatsapp', label: 'WhatsApp', hint: `${data.whatsAppOpen} conversaciones`, icon: MessageCircle }] : []),
+    ...(canViewReports ? [{ to: '/reports', label: 'Reportes', hint: 'Analiza tu negocio', icon: BarChart3 }] : []),
   ].slice(0, 4)
 
   return (
     <div className="page">
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[11.5px] font-medium capitalize text-muted">{greeting()}, {dateShort(new Date().toISOString())} · {session?.tenant.name}</p>
-          <h1 className="page-title mt-0.5">Hola, {firstName} 👋</h1>
-          <p className="page-subtitle">Así va tu negocio hoy. Todo listo para seguir creciendo.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canViewReports && (
-            <Link to="/reports" className="btn-secondary btn-sm hidden sm:inline-flex">
-              <BarChart3 className="size-3.5" /> Reportes
-            </Link>
-          )}
-          {canManageSales && (
-            <Link to="/pos" className="btn-primary btn-sm flex-1 sm:flex-none">
-              <Plus className="size-4" /> Nueva venta
-            </Link>
-          )}
-        </div>
-      </div>
+      <section className="relative overflow-hidden rounded-[26px] bg-brand-700 p-5 text-white sm:p-7">
+        <svg
+          className="pointer-events-none absolute -bottom-28 -right-24 size-[340px] text-white/[0.08]"
+          viewBox="0 0 100 100"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="50" cy="50" r="48" stroke="currentColor" strokeWidth="2" />
+          <circle cx="50" cy="50" r="38" stroke="currentColor" strokeWidth="2" />
+          <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="2" />
+          <circle cx="50" cy="50" r="18" stroke="currentColor" strokeWidth="2" />
+        </svg>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="card card-hover p-4 lg:p-5">
-          <div className="flex items-start justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Ventas de hoy</p>
-            <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Wallet className="size-4" /></span>
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-brand-200">
+              {greeting()} · {session?.tenant.name}
+            </p>
+            <h1 className="mt-2 font-display text-[27px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[34px]">
+              Hola, {firstName}
+            </h1>
+            <div className="mt-5 flex flex-wrap items-end gap-2.5">
+              <div>
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/50">Ventas de hoy</p>
+                <p className="tabular mt-1 font-display text-[34px] font-extrabold leading-none tracking-[-0.03em] sm:text-[42px]">
+                  {money(data.salesToday, symbol)}
+                </p>
+              </div>
+              <span className={cn('mb-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold', todayDelta >= 0 ? 'bg-emerald-400/15 text-emerald-200' : 'bg-rose-400/15 text-rose-200')}>
+                {todayDelta >= 0 ? '↑' : '↓'} {Math.abs(todayDelta).toFixed(1)}%
+              </span>
+            </div>
+            <p className="mt-2 text-[11.5px] font-medium text-white/55">
+              {data.ordersToday} ventas hoy · ticket promedio {money(data.averageTicket, symbol)}
+            </p>
           </div>
-          <p className="mt-2 font-display text-[21px] font-bold leading-tight text-ink sm:text-2xl">{money(data.salesToday, symbol)}</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', todayDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600')}>
-              {todayDelta >= 0 ? '↑' : '↓'} {Math.abs(todayDelta).toFixed(1)}%
-            </span>
-            <span className="text-[10px] text-muted">vs. ayer · {data.ordersToday} ventas</span>
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {canManageSales && (
+              <Link to="/pos" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[12.5px] font-extrabold text-brand-700 transition-colors hover:bg-brand-50">
+                <Plus className="size-4" /> Nueva venta
+              </Link>
+            )}
+            {canViewReports && (
+              <Link to="/reports" className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-[12.5px] font-bold text-white transition-colors hover:bg-white/15">
+                <BarChart3 className="size-4" /> Reportes
+              </Link>
+            )}
           </div>
         </div>
+      </section>
 
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <div className="card card-hover p-4 lg:p-5">
-          <div className="flex items-start justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Ventas del mes</p>
-            <span className="flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><CircleDollarSign className="size-4" /></span>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold text-muted">Ventas del mes</p>
+            <span className="flex size-8 items-center justify-center rounded-full bg-brand-50 text-brand-600"><CircleDollarSign className="size-4" /></span>
           </div>
-          <p className="mt-2 font-display text-[21px] font-bold leading-tight text-ink sm:text-2xl">{money(data.salesMonth, symbol)}</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', data.salesChange >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600')}>
+          <p className="tabular mt-2.5 font-display text-[20px] font-extrabold leading-none text-ink sm:text-[26px]">
+            <span className="sm:hidden">{moneyShort(data.salesMonth, symbol)}</span>
+            <span className="hidden sm:inline">{money(data.salesMonth, symbol)}</span>
+          </p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', data.salesChange >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600')}>
               {data.salesChange >= 0 ? '↑' : '↓'} {Math.abs(data.salesChange).toFixed(1)}%
             </span>
-            <span className="text-[10px] text-muted">{data.ordersMonth} pedidos</span>
+            <span className="text-[10.5px] font-medium text-muted">{data.ordersMonth} pedidos</span>
           </div>
         </div>
 
         <div className="card card-hover p-4 lg:p-5">
-          <div className="flex items-start justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Utilidad del mes</p>
-            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><TrendingUp className="size-4" /></span>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold text-muted">Utilidad del mes</p>
+            <span className="flex size-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><TrendingUp className="size-4" /></span>
           </div>
-          <p className="mt-2 font-display text-[21px] font-bold leading-tight text-ink sm:text-2xl">{money(data.profitMonth, symbol)}</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+          <p className="tabular mt-2.5 font-display text-[20px] font-extrabold leading-none text-ink sm:text-[26px]">
+            <span className="sm:hidden">{moneyShort(data.profitMonth, symbol)}</span>
+            <span className="hidden sm:inline">{money(data.profitMonth, symbol)}</span>
+          </p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
               {data.salesMonth > 0 ? `${Math.round((data.profitMonth / data.salesMonth) * 100)}%` : '—'}
             </span>
-            <span className="text-[10px] text-muted">margen neto</span>
+            <span className="text-[10.5px] font-medium text-muted">margen neto</span>
           </div>
         </div>
 
         <div className="card card-hover p-4 lg:p-5">
-          <div className="flex items-start justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Ticket promedio</p>
-            <span className="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><Receipt className="size-4" /></span>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold text-muted">Ticket promedio</p>
+            <span className="flex size-8 items-center justify-center rounded-full bg-amber-50 text-amber-600"><Receipt className="size-4" /></span>
           </div>
-          <p className="mt-2 font-display text-[21px] font-bold leading-tight text-ink sm:text-2xl">{money(data.averageTicket, symbol)}</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', avgDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600')}>
+          <p className="tabular mt-2.5 font-display text-[20px] font-extrabold leading-none text-ink sm:text-[26px]">{money(data.averageTicket, symbol)}</p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', avgDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600')}>
               {avgDelta >= 0 ? '↑' : '↓'} {Math.abs(avgDelta).toFixed(1)}%
             </span>
-            <span className="text-[10px] text-muted">vs. mes anterior</span>
+            <span className="text-[10.5px] font-medium text-muted">vs. mes anterior</span>
+          </div>
+        </div>
+
+        <div className="card card-hover p-4 lg:p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold text-muted">Inventario</p>
+            <span className="flex size-8 items-center justify-center rounded-full bg-sky-50 text-sky-600"><Boxes className="size-4" /></span>
+          </div>
+          <p className="tabular mt-2.5 font-display text-[20px] font-extrabold leading-none text-ink sm:text-[26px]">{moneyShort(data.inventoryValue, symbol)}</p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', data.lowStockCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700')}>
+              {data.lowStockCount}
+            </span>
+            <span className="text-[10.5px] font-medium text-muted">productos con stock bajo</span>
           </div>
         </div>
       </div>
@@ -189,19 +221,16 @@ export function DashboardPage() {
           <Link
             key={action.to}
             to={action.to}
-            className={cn(
-              'group flex min-w-[168px] items-center gap-3 rounded-2xl p-3.5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 sm:min-w-0',
-              action.className,
-            )}
+            className="group flex min-w-[210px] items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-brand-200 sm:min-w-0"
           >
-            <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', action.to === '/pos' ? 'bg-white/15' : 'bg-brand-50 text-brand-600')}>
-              <action.icon className="size-4.5" />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <action.icon className="size-[18px]" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12px] font-bold">{action.label}</span>
-              <span className={cn('block truncate text-[10px]', action.to === '/pos' ? 'text-white/70' : 'text-muted')}>{action.hint}</span>
+              <span className="block truncate text-[12.5px] font-extrabold text-ink">{action.label}</span>
+              <span className="block truncate text-[10.5px] font-medium text-muted">{action.hint}</span>
             </span>
-            <ArrowUpRight className={cn('size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5', action.to === '/pos' ? 'text-white/60' : 'text-muted')} />
+            <ArrowUpRight className="size-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
           </Link>
         ))}
       </div>
@@ -241,28 +270,28 @@ export function DashboardPage() {
               <AreaChart data={data.salesSeries} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.32} />
-                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#9A3FE5" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#9A3FE5" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0ECFA" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EFEAF6" />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 9.5, fill: '#8b86a0' }}
+                  tick={{ fontSize: 9.5, fill: '#6b6378' }}
                   tickFormatter={(value: string) => dateShort(value)}
                   minTickGap={24}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 9.5, fill: '#8b86a0' }}
+                  tick={{ fontSize: 9.5, fill: '#6b6378' }}
                   tickFormatter={(value: number) => moneyShort(value, symbol)}
                   width={54}
                 />
-                <Tooltip content={<ChartTooltip symbol={symbol} />} cursor={{ stroke: '#C4B1FE', strokeDasharray: '3 3' }} />
-                <Area type="monotone" dataKey="sales" stroke="#7C3AED" strokeWidth={2.4} fill="url(#salesGradient)" activeDot={{ r: 4, fill: '#7C3AED', stroke: '#fff', strokeWidth: 2 }} />
+                <Tooltip content={<ChartTooltip symbol={symbol} />} cursor={{ stroke: '#CBA1F6', strokeDasharray: '3 3' }} />
+                <Area type="monotone" dataKey="sales" stroke="#820AD1" strokeWidth={2.4} fill="url(#salesGradient)" activeDot={{ r: 4, fill: '#820AD1', stroke: '#fff', strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -297,7 +326,7 @@ export function DashboardPage() {
                     </Pie>
                     <Tooltip
                       formatter={(value) => categoryView === 'total' ? money(Number(value ?? 0), symbol) : `${numberFormat(Number(value ?? 0))} uds.`}
-                      contentStyle={{ borderRadius: 12, border: '1px solid #ECE8F6', fontSize: 11, boxShadow: '0 12px 32px -16px rgba(76,29,149,.3)' }}
+                      contentStyle={{ borderRadius: 14, border: '1px solid #E8E2F0', fontSize: 11, boxShadow: '0 12px 32px -16px rgba(59,7,100,.3)' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -381,7 +410,7 @@ export function DashboardPage() {
 
           {canManageWhatsApp && (
           <div className="card overflow-hidden">
-            <div className="relative bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 p-4 text-white">
+            <div className="relative bg-emerald-700 p-4 text-white">
               <div className="absolute -right-6 -top-8 size-28 rounded-full bg-white/10" />
               <div className="relative flex items-start justify-between">
                 <div>
@@ -444,25 +473,6 @@ export function DashboardPage() {
           )}
         </SectionCard>
         )}
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Users className="size-4" /></span>
-          <div><p className="font-display text-[15px] font-bold text-ink">{data.totalCustomers}</p><p className="text-[9.5px] text-muted">Clientes</p></div>
-        </div>
-        <div className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><ShoppingBag className="size-4" /></span>
-          <div><p className="font-display text-[15px] font-bold text-ink">{data.ordersMonth}</p><p className="text-[9.5px] text-muted">Pedidos del mes</p></div>
-        </div>
-        <div className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle className="size-4" /></span>
-          <div><p className="font-display text-[15px] font-bold text-ink">{data.lowStockCount}</p><p className="text-[9.5px] text-muted">Stock bajo</p></div>
-        </div>
-        <div className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600"><Sparkles className="size-4" /></span>
-          <div><p className="font-display text-[15px] font-bold text-ink">{moneyShort(data.inventoryValue, symbol)}</p><p className="text-[9.5px] text-muted">Valor inventario</p></div>
-        </div>
       </div>
 
       {canManageSales && data.pendingSales > 0 && (

@@ -1,33 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-brand-50: #f6f3ff;
-  --color-brand-100: #ede8ff;
-  --color-brand-200: #ddd3ff;
-  --color-brand-300: #c4b1fe;
-  --color-brand-400: #a585fb;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6d28d9;
-  --color-brand-800: #5b21b6;
-  --color-brand-900: #4c1d95;
+  /* Purple scale anchored on the NexComerce / Nu-inspired brand tone. */
+  --color-brand-50: #f7f1fd;
+  --color-brand-100: #efe2fc;
+  --color-brand-200: #e0c7fa;
+  --color-brand-300: #cba1f6;
+  --color-brand-400: #b172f0;
+  --color-brand-500: #9a3fe5;
+  --color-brand-600: #820ad1;
+  --color-brand-700: #6b08ac;
+  --color-brand-800: #520785;
+  --color-brand-900: #3b055f;
 
-  --color-canvas: #faf9fe;
-  --color-ink: #1d1830;
-  --color-muted: #6f6a85;
-  --color-line: #ece8f6;
-  --color-mint: #10b981;
-  --color-amber: #f59e0b;
-  --color-rose: #f43f5e;
+  --color-canvas: #f5f3f8;
+  --color-surface: #ffffff;
+  --color-ink: #150a20;
+  --color-muted: #6b6378;
+  --color-line: #e8e2f0;
 
-  --shadow-card: 0 1px 2px rgba(29, 24, 48, 0.03), 0 8px 24px -16px rgba(76, 29, 149, 0.18);
-  --shadow-float: 0 18px 50px -20px rgba(76, 29, 149, 0.35);
-  --shadow-glow: 0 10px 30px -8px rgba(124, 58, 237, 0.45);
+  --color-mint: #0f9d58;
+  --color-amber: #d97706;
+  --color-rose: #dc2626;
 
-  --animate-fade-in: fade-in 0.25s ease-out both;
+  --shadow-card: 0 1px 2px rgba(21, 10, 32, 0.04), 0 10px 30px -26px rgba(59, 7, 100, 0.4);
+  --shadow-float: 0 24px 60px -24px rgba(59, 7, 100, 0.42);
+  --shadow-glow: 0 14px 28px -14px rgba(130, 10, 209, 0.55);
+
+  --animate-fade-in: fade-in 0.22s ease-out both;
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-slide-in: slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 
@@ -36,11 +39,11 @@
     to { opacity: 1; }
   }
   @keyframes slide-up {
-    from { opacity: 0; transform: translateY(16px); }
+    from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes slide-in {
-    from { opacity: 0; transform: translateX(24px); }
+    from { opacity: 0; transform: translateX(22px); }
     to { opacity: 1; transform: translateX(0); }
   }
 }
@@ -51,20 +54,28 @@
   }
   html {
     scroll-behavior: smooth;
+    text-size-adjust: 100%;
   }
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-feature-settings: "ss01" on, "cv11" on;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   h1, h2, h3, h4, h5 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
+    font-weight: 800;
   }
   input, select, textarea, button {
     font-family: inherit;
+  }
+  /* Numbers should sit on the same grid everywhere. */
+  .tabular, [data-tabular] {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
   ::selection {
     background: var(--color-brand-200);
@@ -74,86 +85,96 @@
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-white shadow-[var(--shadow-card)];
+    @apply rounded-[20px] border border-line bg-white shadow-[var(--shadow-card)];
   }
   .card-hover {
-    @apply transition-all duration-200 hover:border-brand-200 hover:shadow-[0_12px_32px_-16px_rgba(76,29,149,0.25)];
+    @apply transition-all duration-200 hover:border-brand-200 hover:shadow-[0_18px_40px_-28px_rgba(59,7,100,0.45)];
   }
   .page {
-    @apply mx-auto w-full max-w-[1400px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7;
+    @apply mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8;
   }
   .page-title {
-    @apply font-display text-[22px] font-bold leading-tight text-ink sm:text-[26px];
+    @apply font-display text-[27px] font-extrabold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[32px];
   }
   .page-subtitle {
-    @apply mt-1 text-[13px] text-muted sm:text-sm;
+    @apply mt-1.5 max-w-2xl text-[13px] leading-relaxed text-muted sm:text-[13.5px];
   }
   .section-title {
-    @apply font-display text-[15px] font-bold text-ink sm:text-base;
+    @apply font-display text-[16px] font-extrabold tracking-[-0.02em] text-ink sm:text-[17px];
+  }
+  .eyebrow {
+    @apply text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted;
   }
 
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-glow)] transition-all duration-150 hover:bg-brand-700 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-[var(--shadow-glow)] transition-all duration-150 hover:bg-brand-700 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-all duration-150 hover:border-brand-200 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink transition-all duration-150 hover:border-brand-300 hover:bg-brand-50 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-soft {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 transition-all duration-150 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-50 px-5 py-2.5 text-sm font-bold text-brand-700 transition-all duration-150 hover:bg-brand-100 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-muted transition-all duration-150 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-muted transition-all duration-150 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-danger {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 transition-all duration-150 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-rose-50 px-5 py-2.5 text-sm font-bold text-rose-600 transition-all duration-150 hover:bg-rose-100 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-xs;
+    @apply gap-1.5 px-3.5 py-1.5 text-xs;
   }
   .icon-btn {
-    @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-brand-50 hover:text-brand-700;
+    @apply inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-brand-50 hover:text-brand-700;
   }
 
   .label {
-    @apply mb-1.5 block text-[12.5px] font-semibold text-ink;
+    @apply mb-1.5 block text-[12px] font-bold tracking-[-0.01em] text-ink;
   }
   .input {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 transition-colors focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply w-full rounded-[14px] border border-line bg-white px-3.5 py-3 text-sm font-medium text-ink placeholder:text-muted/55 transition-colors hover:border-brand-200 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
   }
   .textarea {
-    @apply w-full min-h-[90px] resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 transition-colors focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply min-h-[90px] w-full resize-y rounded-[14px] border border-line bg-white px-3.5 py-3 text-sm font-medium text-ink placeholder:text-muted/55 transition-colors hover:border-brand-200 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
   }
   .select {
-    @apply w-full appearance-none rounded-xl border border-line bg-white bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22%236f6a85%22%3E%3Cpath%20d%3D%22M5.5%207.5l4.5%204.5%204.5-4.5%22%20stroke%3D%22%236f6a85%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E')] bg-[length:18px] bg-[right_0.9rem_center] bg-no-repeat px-3.5 py-2.5 pr-9 text-sm text-ink placeholder:text-muted/60 transition-colors focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply w-full appearance-none rounded-[14px] border border-line bg-white bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22%236b6378%22%3E%3Cpath%20d%3D%22M5.5%207.5l4.5%204.5%204.5-4.5%22%20stroke%3D%22%236b6378%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E')] bg-[length:18px] bg-[right_0.9rem_center] bg-no-repeat px-3.5 py-3 pr-9 text-sm font-medium text-ink placeholder:text-muted/55 transition-colors hover:border-brand-200 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
   }
   .field-hint {
-    @apply mt-1 text-[11.5px] text-muted;
+    @apply mt-1.5 text-[11.5px] leading-relaxed text-muted;
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold;
   }
   .badge-violet {
-    @apply inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700;
   }
   .badge-green {
-    @apply inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700;
   }
   .badge-amber {
-    @apply inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700;
   }
   .badge-rose {
-    @apply inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-600;
+    @apply inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600;
   }
   .badge-gray {
-    @apply inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600;
+    @apply inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600;
   }
 
   .table-wrap {
@@ -163,40 +184,40 @@
     @apply w-full border-collapse text-left text-sm;
   }
   .table th {
-    @apply whitespace-nowrap border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted;
+    @apply whitespace-nowrap border-b border-line px-4 py-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted;
   }
   .table td {
-    @apply border-b border-line/70 px-4 py-3.5 align-middle text-[13px] text-ink;
+    @apply border-b border-line/70 px-4 py-3.5 align-middle text-[13px] font-medium text-ink;
   }
   .table tbody tr:last-child td {
     @apply border-b-0;
   }
   .table tbody tr {
-    @apply transition-colors hover:bg-brand-50/40;
+    @apply transition-colors hover:bg-brand-50/50;
   }
 
   .nav-item {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-muted transition-all hover:bg-brand-50 hover:text-brand-700;
+    @apply flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] font-semibold text-muted transition-all hover:bg-brand-50 hover:text-brand-700;
   }
   .nav-item-active {
-    @apply bg-brand-50 font-semibold text-brand-700;
+    @apply bg-brand-50 font-bold text-brand-700;
   }
 
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: #ddd3ff transparent;
+    scrollbar-color: #d9c9ee transparent;
   }
   .scroll-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   .scroll-thin::-webkit-scrollbar-thumb {
-    background: #ddd3ff;
+    background: #d9c9ee;
     border-radius: 999px;
   }
 
   .skeleton {
-    @apply animate-pulse rounded-xl bg-brand-50;
+    @apply animate-pulse rounded-[14px] bg-brand-50;
   }
   .divider {
     @apply h-px w-full bg-line;

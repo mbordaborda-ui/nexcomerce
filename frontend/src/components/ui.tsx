@@ -218,7 +218,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-brand-800 font-semibold text-white ring-2 ring-white',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-600 font-bold uppercase tracking-tight text-white ring-2 ring-white',
         sizes[size],
         className,
       )}
@@ -247,10 +247,10 @@ export function SectionCard({
   return (
     <section className={cn('card overflow-hidden', className)}>
       {(title || action) && (
-        <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+        <header className="flex items-start justify-between gap-3 px-5 pt-5">
           <div>
             {title && <h2 className="section-title">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-[11.5px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-[11.5px] font-medium text-muted">{subtitle}</p>}
           </div>
           {action}
         </header>
@@ -309,23 +309,23 @@ export function StatCard({
   }
   return (
     <div className={cn('card card-hover p-4 sm:p-5', className)}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">{label}</p>
-        {icon && <span className={cn('flex size-9 items-center justify-center rounded-xl', tones[tone])}>{icon}</span>}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11.5px] font-bold tracking-[-0.01em] text-muted">{label}</p>
+        {icon && <span className={cn('flex size-8 items-center justify-center rounded-full', tones[tone])}>{icon}</span>}
       </div>
-      <p className="mt-2 font-display text-[22px] font-bold leading-tight text-ink sm:text-2xl">{value}</p>
-      <div className="mt-1.5 flex items-center gap-2">
+      <p className="tabular mt-2.5 font-display text-[24px] font-extrabold leading-none text-ink sm:text-[27px]">{value}</p>
+      <div className="mt-2 flex items-center gap-2">
         {delta !== undefined && delta !== null && (
           <span
             className={cn(
-              'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10.5px] font-bold',
+              'inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold',
               delta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600',
             )}
           >
             {delta >= 0 ? '↑' : '↓'} {Math.abs(delta).toFixed(1)}%
           </span>
         )}
-        {hint && <span className="text-[11px] text-muted">{hint}</span>}
+        {hint && <span className="text-[11px] font-medium text-muted">{hint}</span>}
       </div>
     </div>
   )
@@ -346,10 +346,10 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-      <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
+      <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
         {icon ?? <Inbox className="size-6" />}
       </div>
-      <p className="font-display text-[15px] font-bold text-ink">{title}</p>
+      <p className="font-display text-[15px] font-extrabold text-ink">{title}</p>
       {description && <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -392,8 +392,8 @@ export function Tabs<T extends string>({
           type="button"
           onClick={() => onChange(tab.id)}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-semibold transition-colors',
-            value === tab.id ? 'bg-brand-600 text-white shadow-sm' : 'bg-white text-muted hover:bg-brand-50 hover:text-brand-700',
+            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-bold transition-colors',
+            value === tab.id ? 'bg-brand-600 text-white shadow-sm' : 'bg-transparent text-muted hover:bg-brand-50 hover:text-brand-700',
           )}
         >
           {tab.icon}
@@ -466,7 +466,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-[var(--shadow-float)] animate-[slide-up_0.28s_cubic-bezier(0.16,1,0.3,1)] sm:rounded-2xl',
+          'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[var(--shadow-float)] animate-[slide-up_0.28s_cubic-bezier(0.16,1,0.3,1)] sm:rounded-[24px]',
           sizes[size],
         )}
       >
@@ -593,7 +593,7 @@ export function ProductThumb({
   const [failed, setFailed] = useState(false)
   const sizes = { sm: 'size-9 rounded-lg', md: 'size-11 rounded-xl', lg: 'size-16 rounded-2xl' }
   return (
-    <div className={cn('shrink-0 overflow-hidden bg-gradient-to-br from-brand-50 to-brand-100', sizes[size], className)}>
+    <div className={cn('shrink-0 overflow-hidden bg-brand-50', sizes[size], className)}>
       {src && !failed ? (
         <img
           src={src}
@@ -603,7 +603,7 @@ export function ProductThumb({
           className="size-full object-cover"
         />
       ) : (
-        <div className="flex size-full items-center justify-center font-display text-sm font-bold text-brand-400">
+        <div className="flex size-full items-center justify-center font-display text-sm font-extrabold text-brand-500">
           {name.slice(0, 1).toUpperCase()}
         </div>
       )}

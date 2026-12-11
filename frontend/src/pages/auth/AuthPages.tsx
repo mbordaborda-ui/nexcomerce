@@ -3,18 +3,14 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Lock,
   Mail,
   MailCheck,
-  MessageCircle,
   ShieldCheck,
-  Sparkles,
   Store,
   User,
 } from 'lucide-react'
@@ -27,75 +23,58 @@ import { Logo } from '../../components/layout'
 
 function BrandPanel() {
   return (
-    <div className="relative hidden overflow-hidden bg-[#2a1454] lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:p-10">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(139,92,246,0.55),transparent_45%),radial-gradient(circle_at_85%_75%,rgba(109,40,217,0.65),transparent_50%)]" />
-      <div className="absolute -left-20 top-1/3 size-72 rounded-full border border-white/10" />
-      <div className="absolute -right-16 bottom-10 size-80 rounded-full border border-white/10" />
+    <div className="relative hidden overflow-hidden bg-[#3b055f] lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:p-12">
+      {/* Concentric rings echo the brand's ripple without copying a logo. */}
+      <svg
+        className="pointer-events-none absolute -bottom-44 -right-44 size-[620px] text-white/[0.06]"
+        viewBox="0 0 100 100"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="50" cy="50" r="48" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="38" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="18" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+      <div className="pointer-events-none absolute -left-28 top-20 size-80 rounded-full bg-brand-500/25 blur-3xl" />
+      <div className="pointer-events-none absolute right-10 top-1/3 size-40 rounded-full bg-brand-400/10 blur-2xl" />
 
       <div className="relative z-10">
         <Logo light />
       </div>
 
-      <div className="relative z-10 max-w-md">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-brand-100 backdrop-blur">
-          <Sparkles className="size-3" /> Plataforma todo en uno
-        </span>
-        <h1 className="font-display text-[34px] font-extrabold leading-[1.12] tracking-tight text-white">
-          Tu negocio completo,<br />en un solo lugar.
+      <div className="relative z-10 max-w-[460px]">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.24em] text-brand-200">
+          NexComerce Business
+        </p>
+        <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-white">
+          Tu negocio completo.<br />En una sola app.
         </h1>
-        <p className="mt-4 text-[14px] leading-relaxed text-brand-100/80">
-          Inventario, ventas, clientes, equipo y atención inteligente por WhatsApp. Diseñado para cualquier tipo de comercio.
+        <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-white/60">
+          Ventas, inventario, clientes, equipo y WhatsApp en un espacio privado para tu negocio.
         </p>
 
-        <div className="mt-8 space-y-2.5">
+        <div className="mt-9 space-y-3.5">
           {[
-            'Ventas y facturación en segundos desde tu celular',
-            'Inventario y alertas de stock en tiempo real',
-            'Asistente con IA que responde por WhatsApp 24/7',
+            'Cobra y factura en segundos desde tu celular',
+            'Inventario, stock y alertas en tiempo real',
+            'Cada negocio con su propia información aislada',
           ].map((item) => (
-            <div key={item} className="flex items-center gap-2.5 text-[12.5px] text-white/90">
-              <span className="flex size-5 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
-                <Check className="size-3" />
+            <div key={item} className="flex items-center gap-3 text-[13px] font-medium text-white/85">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-brand-100">
+                <Check className="size-3.5" strokeWidth={3} />
               </span>
               {item}
             </div>
           ))}
         </div>
-
-        <div className="mt-10 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur">
-            <div className="flex items-center gap-2 text-brand-200">
-              <BarChart3 className="size-4" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider">Ventas del mes</span>
-            </div>
-            <p className="mt-2 font-display text-2xl font-bold text-white">$22.340</p>
-            <span className="text-[10px] font-semibold text-emerald-300">↑ 18,4% vs. mes anterior</span>
-            <div className="mt-3 flex h-8 items-end gap-1">
-              {[35, 55, 40, 70, 58, 82, 66, 95].map((height, index) => (
-                <span key={index} className="flex-1 rounded-sm bg-gradient-to-t from-brand-400/30 to-brand-300" style={{ height: `${height}%` }} />
-              ))}
-            </div>
-          </div>
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-emerald-300">
-                <MessageCircle className="size-4" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider">WhatsApp + IA</span>
-              </div>
-              <p className="mt-1.5 text-[11.5px] leading-snug text-white/85">“¿Tienen la camiseta en talla M?”</p>
-              <p className="mt-1 text-[10.5px] leading-snug text-brand-200">“¡Sí! Está disponible por $39.90 💜”</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-200">Stock saludable</p>
-              <p className="mt-1 font-display text-xl font-bold text-white">98,2%</p>
-            </div>
-          </div>
-        </div>
       </div>
 
-      <p className="relative z-10 text-[10.5px] text-white/40">
-        © 2026 NexComerce · Seguridad y aislamiento de datos por negocio
-      </p>
+      <div className="relative z-10 flex items-center gap-3 text-[10.5px] font-medium text-white/40">
+        <span>© 2026 NexComerce</span>
+        <span className="size-1 rounded-full bg-white/25" />
+        <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Datos protegidos por negocio</span>
+      </div>
     </div>
   )
 }
@@ -104,19 +83,19 @@ function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-white">
       <BrandPanel />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-5 pt-5 lg:hidden">
           <Logo />
-          <span className="text-[10px] font-semibold text-muted">v1.0</span>
+          <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold text-brand-700">v1.0</span>
         </div>
-        <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8 lg:px-12">
-          <div className="w-full max-w-[400px]">{children}</div>
+        <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
+          <div className="w-full min-w-0 max-w-[420px]">{children}</div>
         </div>
-        <div className="hidden items-center justify-center gap-4 px-8 pb-6 text-[10.5px] text-muted lg:flex">
+        <div className="hidden items-center justify-center gap-4 px-8 pb-7 text-[10.5px] font-medium text-muted lg:flex">
           <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Datos protegidos</span>
-          <span>·</span>
+          <span className="size-1 rounded-full bg-line" />
           <span>Términos</span>
-          <span>·</span>
+          <span className="size-1 rounded-full bg-line" />
           <span>Privacidad</span>
         </div>
       </div>
@@ -173,12 +152,10 @@ export function LoginPage() {
 
   return (
     <AuthShell>
-      <div className="mb-7">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <Sparkles className="size-3" /> Bienvenido de vuelta
-        </span>
-        <h1 className="font-display text-[27px] font-extrabold leading-tight text-ink">Inicia sesión en tu negocio</h1>
-        <p className="mt-1.5 text-[13px] text-muted">Administra tus ventas, inventario y WhatsApp desde aquí.</p>
+      <div className="mb-8">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">Acceso seguro</p>
+        <h1 className="mt-2.5 font-display text-[31px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">Entra a tu negocio</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">Administra ventas, inventario y equipo desde un solo lugar.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -220,7 +197,7 @@ export function LoginPage() {
           </div>
         </Field>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <label className="flex items-center gap-2 text-[11.5px] font-medium text-muted">
             <input
               type="checkbox"
@@ -237,37 +214,38 @@ export function LoginPage() {
         {error && <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[12px] font-medium text-rose-700">{error}</p>}
 
         <Button type="submit" className="w-full" loading={loading} icon={<ArrowRight className="size-4" />}>
-          Entrar a NexComerce
+          Entrar
         </Button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
+      <div className="my-6 flex items-center gap-3">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-[10.5px] font-medium uppercase tracking-wider text-muted">o explora primero</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted/70">o</span>
         <span className="h-px flex-1 bg-line" />
       </div>
-
-      <p className="mb-3 rounded-xl bg-canvas px-3 py-2.5 text-[11px] leading-relaxed text-muted">
-        <span className="font-semibold text-ink">¿Eres parte del equipo?</span> Entra con el correo de la invitación y la contraseña que tú mismo definiste. Solo verás las funciones que el propietario te haya habilitado.
-      </p>
 
       <button
         type="button"
         onClick={demoLogin}
         disabled={loading}
-        className="flex w-full items-center justify-between rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-left transition-colors hover:border-brand-200 hover:bg-brand-50"
+        className="flex w-full items-center justify-between rounded-2xl border border-line bg-white px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/50"
       >
-        <span className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm"><Store className="size-4" /></span>
+        <span className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Store className="size-[18px]" /></span>
           <span>
-            <span className="block text-[12.5px] font-bold text-ink">Probar con negocio demo</span>
-            <span className="block text-[10.5px] text-muted">Empire Store · datos de ejemplo</span>
+            <span className="block text-[12.5px] font-extrabold text-ink">Probar con negocio demo</span>
+            <span className="block text-[10.5px] font-medium text-muted">Empire Store · datos de ejemplo</span>
           </span>
         </span>
-        <ArrowRight className="size-4 text-brand-500" />
+        <ArrowRight className="size-4 text-brand-600" />
       </button>
 
-      <p className="mt-6 text-center text-[12.5px] text-muted">
+      <p className="mt-5 text-center text-[11px] leading-relaxed text-muted">
+        ¿Eres parte del equipo? Entra con el correo de tu invitación.<br />
+        Solo verás las funciones que te habiliten.
+      </p>
+
+      <p className="mt-5 text-center text-[12.5px] font-medium text-muted">
         ¿Aún no tienes cuenta?{' '}
         <Link to="/register" className="font-bold text-brand-700 hover:underline">Crea tu negocio gratis</Link>
       </p>
@@ -355,12 +333,10 @@ export function RegisterPage() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <Sparkles className="size-3" /> 14 días gratis · sin tarjeta
-        </span>
-        <h1 className="font-display text-[27px] font-extrabold leading-tight text-ink">Crea el espacio de tu negocio</h1>
-        <p className="mt-1.5 text-[13px] text-muted">Tu información es privada. Cada negocio tiene su propio espacio seguro.</p>
+      <div className="mb-7">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">14 días gratis · sin tarjeta</p>
+        <h1 className="mt-2.5 font-display text-[31px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">Crea el espacio de tu negocio</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">Tu información es privada. Cada negocio tiene su propio espacio seguro.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -492,12 +468,10 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <KeyRound className="size-3" /> Recuperar acceso
-        </span>
-        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Restablece tu contraseña</h1>
-        <p className="mt-1.5 text-[13px] text-muted">
+      <div className="mb-7">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">Recuperar acceso</p>
+        <h1 className="mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">Restablece tu contraseña</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">
           Escribe el correo de tu cuenta y te enviaremos un enlace seguro. Vence en 30 minutos.
         </p>
       </div>
@@ -576,12 +550,10 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <Lock className="size-3" /> Nueva contraseña
-        </span>
-        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Crea una contraseña segura</h1>
-        <p className="mt-1.5 text-[13px] text-muted">Al guardarla cerraremos todas las sesiones abiertas por seguridad.</p>
+      <div className="mb-7">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">Nueva contraseña</p>
+        <h1 className="mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">Crea una contraseña segura</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">Al guardarla cerraremos todas las sesiones abiertas por seguridad.</p>
       </div>
 
       {!token ? (
@@ -661,11 +633,9 @@ export function VerifyEmailPage() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <MailCheck className="size-3" /> Verificación de correo
-        </span>
-        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">Confirmando tu correo</h1>
+      <div className="mb-7">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">Verificación de correo</p>
+        <h1 className="mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">Confirmando tu correo</h1>
       </div>
 
       {!token ? (
@@ -758,16 +728,14 @@ export function AcceptInvitationPage() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
-          <User className="size-3" /> Invitación de equipo
-        </span>
-        <h1 className="font-display text-[26px] font-extrabold leading-tight text-ink">
+      <div className="mb-7">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-brand-600">Invitación de equipo</p>
+        <h1 className="mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.04em] text-ink">
           {preview ? `Únete a ${preview.businessName}` : 'Acepta tu invitación'}
         </h1>
         {preview && (
-          <p className="mt-1.5 text-[13px] text-muted">
-            Te invitaron como <strong className="text-ink">{preview.role}</strong>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">
+            Te invitaron como <strong className="font-bold text-ink">{preview.role}</strong>
             {preview.branchName ? ` en ${preview.branchName}` : ''}. Define tu propia contraseña para entrar.
           </p>
         )}

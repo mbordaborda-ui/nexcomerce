@@ -41,14 +41,15 @@ function canSee(session: { user: { role: string }; permissions: string[] } | nul
 export function Logo({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5">
-      <span className="relative flex size-9 items-center justify-center overflow-hidden rounded-[11px] bg-gradient-to-br from-brand-500 to-brand-800 shadow-[0_6px_16px_-6px_rgba(124,58,237,0.6)]">
+      <span className={cn('relative flex size-9 items-center justify-center overflow-hidden rounded-[12px]', light ? 'bg-white' : 'bg-brand-600')}>
         <svg viewBox="0 0 64 64" className="size-8" aria-hidden="true">
-          <path d="M19 44V20h7l12 15V20h7v24h-7L26 29v15z" fill="white" />
+          <path d="M19 44V20h7l12 15V20h7v24h-7L26 29v15z" fill={light ? '#820AD1' : 'white'} />
+          <circle cx="47" cy="17" r="3.4" fill={light ? '#B172F0' : '#E0C7FA'} />
         </svg>
       </span>
       {!compact && (
-        <span className={cn('font-display text-[17px] font-extrabold tracking-tight', light ? 'text-white' : 'text-ink')}>
-          Nex<span className="text-brand-600">Comerce</span>
+        <span className={cn('font-display text-[18px] font-extrabold tracking-[-0.04em]', light ? 'text-white' : 'text-ink')}>
+          Nex<span className={light ? 'text-brand-200' : 'text-brand-600'}>Comerce</span>
         </span>
       )}
     </Link>
@@ -135,14 +136,14 @@ function Sidebar() {
         <Logo />
       </div>
 
-      <div className="mx-4 mb-4 flex items-center gap-2.5 rounded-xl border border-brand-100 bg-brand-50/60 px-3 py-2.5">
+      <button className="mx-4 mb-5 flex items-center gap-2.5 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-left transition-colors hover:border-brand-200 hover:bg-brand-50/60">
         <Avatar name={tenant?.name} src={tenant?.logoUrl} size="sm" className="rounded-xl" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12.5px] font-bold text-ink">{tenant?.name}</p>
-          <p className="truncate text-[10.5px] text-muted">{session?.branch?.name ?? 'Todas las sedes'}</p>
+          <p className="truncate text-[12.5px] font-extrabold text-ink">{tenant?.name}</p>
+          <p className="truncate text-[10.5px] font-medium text-muted">{session?.branch?.name ?? 'Todas las sedes'}</p>
         </div>
         <ChevronDown className="size-3.5 text-muted" />
-      </div>
+      </button>
 
       <nav className="scroll-thin flex-1 overflow-y-auto px-3 pb-4">
         {navGroups.map((group) => {
@@ -150,7 +151,7 @@ function Sidebar() {
           if (items.length === 0) return null
           return (
             <div key={group.label} className="mb-4">
-              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted/70">{group.label}</p>
+              <p className="mb-1.5 px-3.5 text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-muted/55">{group.label}</p>
               <div className="space-y-0.5">
                 {items.map((item) => (
                   <NavLink
@@ -174,15 +175,19 @@ function Sidebar() {
       </nav>
 
       <div className="border-t border-line p-3">
-        <div className="mb-2 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 p-3.5 text-white">
-          <div className="mb-1 flex items-center justify-between">
-            <p className="text-[11px] font-semibold text-white/80">Plan {tenant?.plan ?? 'Starter'}</p>
+        <div className="relative mb-2 overflow-hidden rounded-2xl bg-brand-700 p-4 text-white">
+          <svg className="pointer-events-none absolute -right-6 -top-8 size-28 text-white/10" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" />
+            <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="8" />
+          </svg>
+          <div className="relative mb-1 flex items-center justify-between">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/70">Plan {tenant?.plan ?? 'Starter'}</p>
             <Sparkles className="size-3.5 text-brand-200" />
           </div>
-          <p className="font-display text-[13px] font-bold leading-snug">
+          <p className="relative font-display text-[13.5px] font-extrabold leading-snug">
             {trialDays !== null && trialDays > 0 ? `Prueba gratis · ${trialDays} días` : 'Todo tu negocio, en un solo lugar'}
           </p>
-          <Link to={planTarget} className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-white/15 py-1.5 text-[11px] font-semibold hover:bg-white/25">
+          <Link to={planTarget} className="relative mt-3 inline-flex w-full items-center justify-center gap-1 rounded-full bg-white py-2 text-[11px] font-bold text-brand-700 transition-colors hover:bg-brand-50">
             {canManageSettings ? 'Ver mi plan' : 'Mi cuenta'} <ArrowUpRight className="size-3" />
           </Link>
         </div>
@@ -245,7 +250,7 @@ function Topbar({ onMore }: { onMore: () => void }) {
           {canSell && (
             <Link
               to="/pos"
-              className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[12px] font-semibold text-white shadow-[var(--shadow-glow)] transition-colors hover:bg-brand-700 sm:flex"
+              className="hidden items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2.5 text-[12px] font-bold text-white shadow-[var(--shadow-glow)] transition-colors hover:bg-brand-700 sm:flex"
             >
               <Plus className="size-4" /> Nueva venta
             </Link>
@@ -266,7 +271,7 @@ function Topbar({ onMore }: { onMore: () => void }) {
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-float)] animate-[slide-up_0.18s_ease-out]">
+                <div className="absolute right-0 top-full z-20 mt-2 w-60 overflow-hidden rounded-[20px] border border-line bg-white p-1.5 shadow-[var(--shadow-float)] animate-[slide-up_0.18s_ease-out]">
                   <div className="px-2.5 py-2">
                     <p className="truncate text-[12.5px] font-bold text-ink">{session?.user.fullName}</p>
                     <p className="truncate text-[11px] text-muted">{session?.user.email}</p>
@@ -342,7 +347,7 @@ function MobileNav({ onMore }: { onMore: () => void }) {
           <NavLink to="/pos" className="flex flex-col items-center pb-1">
             <span
               className={cn(
-                'flex size-[52px] -translate-y-3 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_10px_24px_-8px_rgba(124,58,237,0.75)] transition-transform active:scale-95',
+                'flex size-14 -translate-y-3 items-center justify-center rounded-full bg-brand-600 text-white shadow-[0_12px_26px_-10px_rgba(130,10,209,0.85)] transition-transform active:scale-95',
                 location.pathname === '/pos' && 'ring-4 ring-brand-100',
               )}
             >
@@ -381,7 +386,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[90] lg:hidden">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-white pb-safe shadow-[var(--shadow-float)] animate-[slide-up_0.28s_cubic-bezier(0.16,1,0.3,1)]">
+      <div className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-white pb-safe shadow-[var(--shadow-float)] animate-[slide-up_0.28s_cubic-bezier(0.16,1,0.3,1)]">
         <div className="sticky top-0 flex items-center justify-between border-b border-line bg-white/95 px-5 py-4 backdrop-blur">
           <div className="flex items-center gap-3">
             <Avatar name={session?.user.fullName} src={session?.user.avatarUrl} />
@@ -397,9 +402,9 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             <button
               key={item.to}
               onClick={() => { navigate(item.to); onClose() }}
-              className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-2 py-3.5 text-center transition-colors hover:border-brand-200 hover:bg-brand-50"
+              className="flex flex-col items-center gap-2 rounded-2xl bg-canvas px-2 py-3.5 text-center transition-colors hover:bg-brand-50"
             >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <span className="flex size-10 items-center justify-center rounded-full bg-white text-brand-600">
                 <item.icon className="size-5" />
               </span>
               <span className="text-[10.5px] font-semibold leading-tight text-ink">{item.label}</span>
