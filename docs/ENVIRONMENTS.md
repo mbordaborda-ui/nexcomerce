@@ -147,6 +147,10 @@ Usa .NET 10 desde `global.json` y Node desde `.nvmrc` (24). Dependabot revisa Nu
 
 `render.yaml` es una plantilla; añade ahí las variables de correo y URLs públicas para no configurarlas a mano.
 
+### Railway + Netlify
+
+Railway construye directamente el `Dockerfile` y ofrece PostgreSQL en el mismo proyecto. Es la alternativa recomendada si quieres evitar Supabase y mantener API y base de datos juntos. Netlify usa `NEXCOMERCE_API_URL` para proxear `/api/*` y mantener las cookies first-party. Sigue [`DEPLOY_RAILWAY.md`](./DEPLOY_RAILWAY.md).
+
 ### Despliegue en un solo servicio
 
 Si el API sirve la SPA desde `wwwroot`:

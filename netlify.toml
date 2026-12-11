@@ -1,13 +1,11 @@
 [build]
   base = "frontend"
-  command = "npm run build"
+  command = "npm run build && node scripts/write-redirects.mjs"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
 
-# SPA fallback: cualquier ruta de React debe devolver index.html (200).
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# The redirects file is generated after the build. Set NEXCOMERCE_API_URL in
+# Netlify to proxy /api/* to the backend and keep auth cookies first-party.
+# It always includes the SPA fallback: /* -> /index.html (200).

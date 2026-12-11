@@ -145,7 +145,8 @@ Copia `.env.example` como referencia. Las claves más relevantes:
 | `WhatsApp:AiApiKey` / `WhatsApp__AiApiKey` | Clave opcional del proveedor de IA |
 | `App:PublicUrl` / `App__PublicUrl` | URL pública para el webhook |
 | `Seed:Enabled` / `Seed__Enabled` | Sembrar datos demo |
-| `VITE_API_URL` | URL del API si no se usa el proxy de Vite |
+| `VITE_API_URL` | URL del API si no se usa el proxy de Vite. Déjalo vacío con Netlify + proxy |
+| `NEXCOMERCE_API_URL` | Solo build de Netlify: destino del proxy `/api/*` (Railway/Render) |
 
 ## WhatsApp Business
 
@@ -192,6 +193,10 @@ dotnet publish src/NexComerce.Api -c Release -o publish
 ```
 
 Con `Database__Provider=Postgres`, el arranque aplica migraciones y deja la app disponible en el puerto configurado. Para producción configura HTTPS, un `Jwt__Key` y `WhatsApp__EncryptionKey` propios, `Cors__Origins__0` con tu dominio y `Seed__Enabled=false`.
+
+## Despliegue separado: Netlify + Railway
+
+Guía paso a paso en [`docs/DEPLOY_RAILWAY.md`](./docs/DEPLOY_RAILWAY.md). Railway detecta el `Dockerfile`, añade PostgreSQL y genera un dominio. Netlify proxya `/api/*` con `NEXCOMERCE_API_URL`, así las cookies de sesión siguen siendo first-party y el login funciona también en Safari/Firefox.
 
 ## Despliegue separado: Netlify + Render + Supabase
 
