@@ -1,3 +1,11 @@
+# Build the React SPA first so the API can serve it from wwwroot (single origin).
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0.400 AS build
 WORKDIR /src
 
@@ -20,6 +28,7 @@ RUN apt-get update \
     && adduser --disabled-password --gecos "" --uid 10001 --home /app appuser
 
 COPY --from=build --chown=appuser:appuser /app/publish .
+COPY --from=web --chown=appuser:appuser /web/dist ./wwwroot
 
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
