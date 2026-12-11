@@ -8,14 +8,14 @@ COPY src/NexComerce.Infrastructure/NexComerce.Infrastructure.csproj src/NexComer
 RUN dotnet restore src/NexComerce.Api/NexComerce.Api.csproj
 
 COPY . .
-RUN dotnet publish src/NexComerce.Api/NexComerce.Api.csproj -c Release -o /app/publish \
-    /p:UseAppHost=false /p:DebugType=None /p:DebugSymbols=false
+RUN dotnet publish src/NexComerce.Api/NexComerce.Api.csproj -c Release -o /app/publish --no-restore \
+    /p:UseAppHost=false /p:DebugType=None /p:DebugSymbols=false /p:UseSharedCompilation=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends curl ca-certificates adduser \
     && rm -rf /var/lib/apt/lists/* \
     && adduser --disabled-password --gecos "" --uid 10001 --home /app appuser
 
@@ -24,12 +24,13 @@ COPY --from=build --chown=appuser:appuser /app/publish .
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_RUNNING_IN_CONTAINER=true \
-    DOTNET_NOLOGO=true
+    DOTNET_NOLOGO=true \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1
 
 USER appuser
 EXPOSE 8080
 
-# Render inyecta PORT; fuera de Render usa 8080.
+# Railway/Render inyectan PORT; fuera de ellos usa 8080.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl --fail --silent --show-error "http://127.0.0.1:${PORT:-8080}/health/live" || exit 1
 
