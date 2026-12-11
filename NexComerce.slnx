@@ -4,4 +4,7 @@
     <Project Path="src/NexComerce.Domain/NexComerce.Domain.csproj" />
     <Project Path="src/NexComerce.Infrastructure/NexComerce.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NexComerce.IntegrationTests/NexComerce.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
