@@ -18,6 +18,18 @@ services:
         generateValue: true
       - key: WhatsApp__EncryptionKey
         generateValue: true
+      - key: App__PublicUrl
+        sync: false
+      - key: App__FrontendUrl
+        sync: false
+      - key: Email__Provider
+        value: Resend
+      - key: Email__ApiKey
+        sync: false
+      - key: Email__From
+        sync: false
+      - key: Email__FrontendUrl
+        sync: false
       - key: Seed__Enabled
         value: "false"
       - key: Cors__Origins__0
