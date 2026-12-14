@@ -43,6 +43,7 @@ public static class DependencyInjection
             services.AddSingleton<IEmailSender, LogEmailSender>();
 
         var whatsAppOptions = configuration.GetSection("WhatsApp").Get<WhatsAppOptions>() ?? new WhatsAppOptions();
+        whatsAppOptions.PublicUrl = configuration["App:PublicUrl"]?.Trim().TrimEnd('/');
         services.AddSingleton(whatsAppOptions);
         services.AddSingleton(new SecretProtector(whatsAppOptions.EncryptionKey));
         services.AddHttpClient<WhatsAppSender>();

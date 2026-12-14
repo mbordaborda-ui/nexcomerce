@@ -1250,3 +1250,122 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuEnabled" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuPdfCaption" text DEFAULT 'Este es nuestro menú 📋 ¿Qué te gustaría pedir?';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuPdfContent" bytea;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuPdfFileName" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuPdfToken" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "MenuPdfUrl" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "SendMenuPdf" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    CREATE TABLE "MenuCategories" (
+        "Id" uuid NOT NULL,
+        "Name" text NOT NULL,
+        "Description" text,
+        "Position" integer NOT NULL,
+        "IsActive" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone,
+        "TenantId" uuid NOT NULL,
+        CONSTRAINT "PK_MenuCategories" PRIMARY KEY ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    CREATE TABLE "MenuItems" (
+        "Id" uuid NOT NULL,
+        "CategoryId" uuid NOT NULL,
+        "Name" text NOT NULL,
+        "Description" text,
+        "Price" numeric(18,2) NOT NULL,
+        "IsAvailable" boolean NOT NULL,
+        "Position" integer NOT NULL,
+        "Tags" text,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone,
+        "TenantId" uuid NOT NULL,
+        CONSTRAINT "PK_MenuItems" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_MenuItems_MenuCategories_CategoryId" FOREIGN KEY ("CategoryId") REFERENCES "MenuCategories" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    CREATE INDEX "IX_MenuCategories_TenantId_Position" ON "MenuCategories" ("TenantId", "Position");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    CREATE INDEX "IX_MenuItems_CategoryId" ON "MenuItems" ("CategoryId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    CREATE INDEX "IX_MenuItems_TenantId_CategoryId" ON "MenuItems" ("TenantId", "CategoryId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214163203_WhatsAppMenu') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261214163203_WhatsAppMenu', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

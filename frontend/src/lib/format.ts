@@ -160,6 +160,9 @@ export const intentLabels: Record<string, string> = {
   fallback: 'Sin coincidencia',
   ai: 'IA',
   thanks: 'Agradecimiento',
+  menu: 'Menú',
+  menu_pdf: 'Menú PDF',
+  opt_out: 'Opt-out',
 }
 
 export const businessTypeLabels: Record<string, string> = {

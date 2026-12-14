@@ -7,7 +7,9 @@ import {
   CircleAlert,
   CircleCheck,
   CircleHelp,
+  Download,
   ExternalLink,
+  FileText,
   Handshake,
   Headphones,
   KeyRound,
@@ -22,7 +24,9 @@ import {
   Sparkles,
   TestTube2,
   Trash2,
+  Upload,
   UserCheck,
+  UtensilsCrossed,
   Webhook,
   Zap,
 } from 'lucide-react'
@@ -33,16 +37,19 @@ import type {
   Conversation,
   ConversationDetail,
   FAQ,
+  MenuCategory,
+  MenuItem,
   Message,
   MetaActionResult,
   MetaTestResult,
   TestAiResult,
   WhatsAppAccount,
   WhatsAppDiagnostics,
+  WhatsAppMenu,
   WhatsAppStats,
   WebhookInfo,
 } from '../lib/types'
-import { conversationStatusLabels, intentLabels, timeOnly } from '../lib/format'
+import { conversationStatusLabels, intentLabels, money, timeOnly } from '../lib/format'
 import {
   Avatar,
   Badge,
@@ -123,8 +130,9 @@ export function WhatsAppPage() {
   const { canManageWhatsApp } = usePermissions()
   const toast = useToast()
   const queryClient = useQueryClient()
+  const symbol = session?.tenant.currencySymbol ?? '$'
 
-  const [tab, setTab] = useState<'inbox' | 'automation' | 'settings'>('inbox')
+  const [tab, setTab] = useState<'inbox' | 'automation' | 'menu' | 'settings'>('inbox')
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -142,7 +150,20 @@ export function WhatsAppPage() {
   const [aiTest, setAiTest] = useState<TestAiResult | null>(null)
   const [metaTest, setMetaTest] = useState<MetaTestResult | null>(null)
 
+  // ── Menú ───────────────────────────────────────────────────────────────
+  const [catOpen, setCatOpen] = useState(false)
+  const [editingCat, setEditingCat] = useState<MenuCategory | null>(null)
+  const [catForm, setCatForm] = useState({ name: '', description: '', position: '0', isActive: true })
+  const [deletingCat, setDeletingCat] = useState<MenuCategory | null>(null)
+  const [itemOpen, setItemOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null)
+  const [itemForm, setItemForm] = useState({ categoryId: '', name: '', description: '', price: '', tags: '', position: '0', isAvailable: true })
+  const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null)
+  const [menuForm, setMenuForm] = useState({ menuEnabled: true, sendMenuPdf: false, menuPdfCaption: '' })
+  const [pdfUrl, setPdfUrl] = useState('')
+
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const { data: stats } = useQuery({
     queryKey: ['whatsapp-stats'],
@@ -167,6 +188,17 @@ export function WhatsAppPage() {
   const { data: webhook } = useQuery({ queryKey: ['whatsapp-webhook'], queryFn: () => api.get<WebhookInfo>('/whatsapp/webhook-info') })
   const { data: diagnostics } = useQuery({ queryKey: ['whatsapp-diagnostics'], queryFn: () => api.get<WhatsAppDiagnostics>('/whatsapp/account/diagnostics') })
   const { data: faqs, isLoading: faqsLoading } = useQuery({ queryKey: ['whatsapp-faqs'], queryFn: () => api.get<FAQ[]>('/whatsapp/faqs') })
+  const { data: menu, isLoading: menuLoading } = useQuery({ queryKey: ['whatsapp-menu'], queryFn: () => api.get<WhatsAppMenu>('/whatsapp/menu') })
+
+  useEffect(() => {
+    if (!menu) return
+    setMenuForm({
+      menuEnabled: menu.menuEnabled,
+      sendMenuPdf: menu.sendMenuPdf,
+      menuPdfCaption: menu.menuPdfCaption ?? '',
+    })
+    setPdfUrl(menu.pdfMode === 'url' ? menu.pdfUrl ?? '' : '')
+  }, [menu])
 
   useEffect(() => {
     if (!account) return
@@ -392,6 +424,139 @@ export function WhatsAppPage() {
     onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo eliminar la pregunta.', 'error'),
   })
 
+  const readFileAsBase64 = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : ''
+        resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result)
+      }
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+      reader.readAsDataURL(file)
+    })
+
+  const saveMenuSettings = useMutation({
+    mutationFn: () => api.put<WhatsAppMenu>('/whatsapp/menu/settings', menuForm),
+    onSuccess: () => {
+      toast('Ajustes del menú guardados.')
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudieron guardar los ajustes.', 'error'),
+  })
+
+  const uploadMenuPdf = useMutation({
+    mutationFn: async (file: File) => {
+      if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+        throw new ApiError('Selecciona un archivo PDF.', 400)
+      }
+      if (file.size > 5 * 1024 * 1024) throw new ApiError('El PDF no puede superar 5 MB.', 400)
+      const contentBase64 = await readFileAsBase64(file)
+      return api.post<WhatsAppMenu>('/whatsapp/menu/pdf', { fileName: file.name, contentBase64 })
+    },
+    onSuccess: () => {
+      toast('PDF del menú actualizado.')
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof Error ? error.message : 'No se pudo subir el PDF.', 'error'),
+  })
+
+  const saveMenuPdfUrl = useMutation({
+    mutationFn: () => api.put<WhatsAppMenu>('/whatsapp/menu/pdf-url', { url: pdfUrl }),
+    onSuccess: () => {
+      toast('Enlace del menú guardado.')
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo guardar el enlace.', 'error'),
+  })
+
+  const deleteMenuPdf = useMutation({
+    mutationFn: () => api.delete<WhatsAppMenu>('/whatsapp/menu/pdf'),
+    onSuccess: () => {
+      toast('PDF del menú eliminado.')
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo quitar el PDF.', 'error'),
+  })
+
+  const openCategory = (category?: MenuCategory) => {
+    setEditingCat(category ?? null)
+    setCatForm(category
+      ? { name: category.name, description: category.description ?? '', position: String(category.position), isActive: category.isActive }
+      : { name: '', description: '', position: '0', isActive: true })
+    setCatOpen(true)
+  }
+
+  const saveCategory = useMutation({
+    mutationFn: () => {
+      const payload = {
+        name: catForm.name,
+        description: catForm.description || null,
+        position: Number(catForm.position) || 0,
+        isActive: catForm.isActive,
+      }
+      return editingCat
+        ? api.put<MenuCategory>(`/whatsapp/menu/categories/${editingCat.id}`, payload)
+        : api.post<MenuCategory>('/whatsapp/menu/categories', payload)
+    },
+    onSuccess: () => {
+      toast(editingCat ? 'Categoría actualizada.' : 'Categoría agregada.')
+      setCatOpen(false)
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo guardar la categoría.', 'error'),
+  })
+
+  const deleteCategory = useMutation({
+    mutationFn: (id: string) => api.delete(`/whatsapp/menu/categories/${id}`),
+    onSuccess: () => {
+      toast('Categoría eliminada.')
+      setDeletingCat(null)
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo eliminar la categoría.', 'error'),
+  })
+
+  const openItem = (categoryId: string, item?: MenuItem) => {
+    setEditingItem(item ?? null)
+    setItemForm(item
+      ? { categoryId: item.categoryId, name: item.name, description: item.description ?? '', price: String(item.price), tags: item.tags ?? '', position: String(item.position), isAvailable: item.isAvailable }
+      : { categoryId, name: '', description: '', price: '', tags: '', position: '0', isAvailable: true })
+    setItemOpen(true)
+  }
+
+  const saveItem = useMutation({
+    mutationFn: () => {
+      const payload = {
+        categoryId: itemForm.categoryId,
+        name: itemForm.name,
+        description: itemForm.description || null,
+        price: Number(itemForm.price) || 0,
+        isAvailable: itemForm.isAvailable,
+        position: Number(itemForm.position) || 0,
+        tags: itemForm.tags || null,
+      }
+      return editingItem
+        ? api.put<MenuItem>(`/whatsapp/menu/items/${editingItem.id}`, payload)
+        : api.post<MenuItem>('/whatsapp/menu/items', payload)
+    },
+    onSuccess: () => {
+      toast(editingItem ? 'Ítem actualizado.' : 'Ítem agregado.')
+      setItemOpen(false)
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo guardar el ítem.', 'error'),
+  })
+
+  const deleteItem = useMutation({
+    mutationFn: (id: string) => api.delete(`/whatsapp/menu/items/${id}`),
+    onSuccess: () => {
+      toast('Ítem eliminado.')
+      setDeletingItem(null)
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-menu'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo eliminar el ítem.', 'error'),
+  })
+
   const selectedConversation = detail?.conversation
   const conversationsList = conversations ?? []
 
@@ -461,6 +626,7 @@ export function WhatsAppPage() {
           tabs={[
             { id: 'inbox', label: 'Bandeja', count: conversationsList.reduce((sum, item) => sum + item.unreadCount, 0) || undefined, icon: <MessageCircle className="size-3.5" /> },
             { id: 'automation', label: 'Automatización', icon: <Bot className="size-3.5" /> },
+            { id: 'menu', label: 'Menú', icon: <UtensilsCrossed className="size-3.5" /> },
             { id: 'settings', label: 'Conexión', icon: <Webhook className="size-3.5" /> },
           ]}
         />
@@ -675,7 +841,11 @@ export function WhatsAppPage() {
                         <Badge tone="violet">{intentLabels[simReply.intent] ?? simReply.intent}</Badge>
                         {simReply.handoff && <Badge tone="amber"><UserCheck className="size-3" /> Handoff</Badge>}
                         {simReply.products.length > 0 && <Badge tone="gray">{simReply.products.length} productos</Badge>}
+                        {simReply.documentUrl && <Badge tone="gray"><FileText className="size-3" /> {simReply.documentFileName ?? 'documento'}</Badge>}
                       </div>
+                      {simReply.documentUrl && (
+                        <p className="mt-1.5 rounded-lg bg-canvas px-2 py-1 text-[9.5px] text-muted">📎 Se enviaría el PDF del menú como documento de WhatsApp.</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -684,7 +854,7 @@ export function WhatsAppPage() {
                   <Button size="sm" onClick={() => simulate.mutate()} loading={simulate.isPending} disabled={!simInput.trim()}><TestTube2 className="size-4" /></Button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {['Hola', '¿Cuál es el horario?', '¿Tienen camisetas?', '¿Dónde están?', '¿Cómo pago?'].map((example) => (
+                  {['Hola', '¿Cuál es el horario?', 'Muéstrame el menú', '¿Tienen camisetas?', '¿Dónde están?', '¿Cómo pago?'].map((example) => (
                     <button key={example} onClick={() => setSimInput(example)} className="rounded-full border border-line px-2 py-1 text-[9.5px] font-medium text-muted hover:border-brand-200 hover:text-brand-700">
                       {example}
                     </button>
@@ -696,10 +866,171 @@ export function WhatsAppPage() {
             <div className="card p-4">
               <p className="text-[12px] font-semibold text-ink">Qué puede responder el bot</p>
               <ul className="mt-2 space-y-1.5 text-[11px] text-muted">
+                <li className="flex items-start gap-1.5"><CheckCheck className="mt-0.5 size-3 shrink-0 text-emerald-500" /> Menú del negocio o PDF cuando lo piden</li>
                 <li className="flex items-start gap-1.5"><CheckCheck className="mt-0.5 size-3 shrink-0 text-emerald-500" /> Precios, stock y productos del catálogo</li>
                 <li className="flex items-start gap-1.5"><CheckCheck className="mt-0.5 size-3 shrink-0 text-emerald-500" /> Horarios, ubicación y métodos de pago</li>
                 <li className="flex items-start gap-1.5"><CheckCheck className="mt-0.5 size-3 shrink-0 text-emerald-500" /> Preguntas frecuentes con prioridad</li>
                 <li className="flex items-start gap-1.5"><CheckCheck className="mt-0.5 size-3 shrink-0 text-emerald-500" /> Transferencia a un asesor humano cuando hace falta</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'menu' && (
+        <div className="mt-3 grid gap-4 xl:grid-cols-[1fr_380px]">
+          <div className="card overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-line p-4">
+              <div>
+                <p className="text-[13px] font-bold text-ink">Menú del negocio</p>
+                <p className="text-[10.5px] text-muted">El chatbot responde con tu menú cuando el cliente pregunta por la carta, platos o bebidas.</p>
+              </div>
+              <Button size="sm" onClick={() => openCategory()}><Plus className="size-3.5" /> Categoría</Button>
+            </div>
+            {menuLoading ? (
+              <PageLoader label="Cargando menú…" />
+            ) : (menu?.categories.length ?? 0) === 0 ? (
+              <EmptyState
+                title="Aún no tienes menú"
+                description="Crea categorías como Entradas, Platos fuertes o Bebidas y agrega sus ítems con precio."
+                icon={<UtensilsCrossed className="size-5" />}
+                action={<Button size="sm" onClick={() => openCategory()}><Plus className="size-3.5" /> Agregar categoría</Button>}
+              />
+            ) : (
+              <div className="divide-y divide-line">
+                {menu?.categories.map((category) => (
+                  <div key={category.id} className="p-4">
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-[12.5px] font-bold text-ink">{category.name}</p>
+                          <Badge tone={category.isActive ? 'green' : 'gray'}>{category.isActive ? 'Activa' : 'Oculta'}</Badge>
+                          <span className="text-[9.5px] text-muted">{category.items.length} ítems</span>
+                        </div>
+                        {category.description && <p className="mt-0.5 text-[10.5px] text-muted">{category.description}</p>}
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <button onClick={() => openItem(category.id)} className="icon-btn border border-line bg-white text-brand-600" aria-label="Agregar ítem" title="Agregar ítem"><Plus className="size-3.5" /></button>
+                        <button onClick={() => openCategory(category)} className="icon-btn border border-line bg-white" aria-label="Editar categoría" title="Editar categoría"><Pencil className="size-3.5" /></button>
+                        <button onClick={() => setDeletingCat(category)} className="icon-btn border border-line bg-white text-rose-500" aria-label="Eliminar categoría" title="Eliminar categoría"><Trash2 className="size-3.5" /></button>
+                      </div>
+                    </div>
+                    {category.items.length === 0 ? (
+                      <button onClick={() => openItem(category.id)} className="mt-2.5 w-full rounded-lg border border-dashed border-line px-3 py-2 text-[10.5px] font-semibold text-muted hover:border-brand-200 hover:text-brand-700">
+                        + Agregar el primer ítem
+                      </button>
+                    ) : (
+                      <div className="mt-2.5 divide-y divide-line/70 rounded-lg border border-line">
+                        {category.items.map((item) => (
+                          <div key={item.id} className="flex items-start gap-2 px-2.5 py-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="text-[11.5px] font-semibold text-ink">{item.name}</p>
+                                {!item.isAvailable && <Badge tone="amber">Agotado</Badge>}
+                                {item.tags && <span className="text-[9.5px] text-brand-500">{item.tags}</span>}
+                              </div>
+                              {item.description && <p className="mt-0.5 text-[10px] text-muted">{item.description}</p>}
+                            </div>
+                            <p className="shrink-0 text-[11.5px] font-bold text-ink">{money(item.price, symbol)}</p>
+                            <div className="flex shrink-0 gap-1">
+                              <button onClick={() => openItem(category.id, item)} className="icon-btn size-7 border border-line bg-white" aria-label="Editar ítem" title="Editar ítem"><Pencil className="size-3" /></button>
+                              <button onClick={() => setDeletingItem(item)} className="icon-btn size-7 border border-line bg-white text-rose-500" aria-label="Eliminar ítem" title="Eliminar ítem"><Trash2 className="size-3" /></button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <div className="card p-4">
+              <div className="flex items-center gap-2">
+                <Bot className="size-4 text-brand-500" />
+                <div>
+                  <p className="text-[12.5px] font-bold text-ink">Respuesta del chatbot</p>
+                  <p className="text-[10px] text-muted">Controla cómo responde cuando piden el menú.</p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                <Toggle checked={menuForm.menuEnabled} onChange={(value) => setMenuForm((current) => ({ ...current, menuEnabled: value }))} label="Responder con el menú" description='Detecta preguntas como "menú", "carta" o "¿qué tienen para comer?".' />
+                <Toggle checked={menuForm.sendMenuPdf} onChange={(value) => setMenuForm((current) => ({ ...current, sendMenuPdf: value }))} label="Enviar el PDF del menú" description="Si hay un PDF configurado, lo envía como documento de WhatsApp." />
+                <Field label="Mensaje que acompaña el PDF">
+                  <Textarea value={menuForm.menuPdfCaption} onChange={(event) => setMenuForm((current) => ({ ...current, menuPdfCaption: event.target.value }))} rows={2} placeholder="Este es nuestro menú 📋" />
+                </Field>
+                <Button size="sm" className="w-full" onClick={() => saveMenuSettings.mutate()} loading={saveMenuSettings.isPending}>Guardar ajustes</Button>
+              </div>
+            </div>
+
+            <div className="card p-4">
+              <div className="flex items-center gap-2">
+                <FileText className="size-4 text-brand-500" />
+                <div>
+                  <p className="text-[12.5px] font-bold text-ink">PDF del menú</p>
+                  <p className="text-[10px] text-muted">Súbelo (máx. 5 MB) o pega un enlace público.</p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {menu?.pdfUrl ? (
+                  <div className="rounded-lg border border-line bg-canvas p-2.5">
+                    <div className="flex items-center gap-2">
+                      <FileText className="size-4 shrink-0 text-brand-500" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-semibold text-ink">{menu.pdfFileName || 'menu.pdf'}</p>
+                        <p className="text-[9.5px] text-muted">
+                          {menu.pdfMode === 'uploaded' ? 'Subido al sistema' : 'Enlace externo'}
+                          {menu.pdfSizeBytes ? ` · ${(menu.pdfSizeBytes / 1024).toFixed(0)} KB` : ''}
+                        </p>
+                      </div>
+                      <CopyButton value={menu.pdfUrl} />
+                    </div>
+                    <div className="mt-2 flex gap-1.5">
+                      <a href={menu.pdfUrl} target="_blank" rel="noreferrer" className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-white px-2 py-1.5 text-[10px] font-semibold text-ink hover:bg-brand-50">
+                        <Download className="size-3" /> Ver PDF
+                      </a>
+                      <Button variant="secondary" size="sm" className="flex-1" onClick={() => deleteMenuPdf.mutate()} loading={deleteMenuPdf.isPending}>
+                        <Trash2 className="size-3" /> Quitar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="rounded-lg bg-canvas px-2.5 py-2 text-[10px] text-muted">Sin PDF configurado. El bot responderá con el menú escrito.</p>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) uploadMenuPdf.mutate(file)
+                    event.target.value = ''
+                  }}
+                />
+                <Button variant="secondary" size="sm" className="w-full" onClick={() => fileInputRef.current?.click()} loading={uploadMenuPdf.isPending}>
+                  <Upload className="size-3.5" /> {menu?.pdfMode === 'uploaded' ? 'Reemplazar PDF' : 'Subir PDF'}
+                </Button>
+                <div className="flex items-center gap-2 text-[9.5px] text-muted"><span className="h-px flex-1 bg-line" /> o usa un enlace <span className="h-px flex-1 bg-line" /></div>
+                <Input value={pdfUrl} onChange={(event) => setPdfUrl(event.target.value)} placeholder="https://tu-dominio.com/menu.pdf" disabled={menu?.pdfMode === 'uploaded'} />
+                <Button variant="secondary" size="sm" className="w-full" onClick={() => saveMenuPdfUrl.mutate()} loading={saveMenuPdfUrl.isPending} disabled={!pdfUrl.trim() || menu?.pdfMode === 'uploaded'}>
+                  Guardar enlace
+                </Button>
+                {menu?.pdfMode === 'uploaded' && <p className="text-[9.5px] text-muted">Para usar un enlace externo, quita primero el PDF subido.</p>}
+              </div>
+            </div>
+
+            <div className="card p-4">
+              <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink"><UtensilsCrossed className="size-3.5 text-brand-500" /> Cómo responderá el bot</p>
+              <ul className="mt-2 space-y-1.5 text-[10.5px] leading-relaxed text-muted">
+                <li>• Con <b>Enviar el PDF activo</b> y un PDF configurado, manda el documento con tu mensaje.</li>
+                <li>• Sin PDF, arma un mensaje con tus categorías, precios y descripciones.</li>
+                <li>• Los ítems marcados como <b>agotados</b> se omiten de la respuesta.</li>
+                <li>• También pasa el menú como contexto a la IA para responder preguntas libres.</li>
+                <li>• Prueba con “Muéstrame el menú” en <b>Automatización → Probar el asistente</b>.</li>
               </ul>
             </div>
           </div>
@@ -1031,6 +1362,94 @@ export function WhatsAppPage() {
         loading={deleteFaq.isPending}
       />
 
+      <Modal
+        open={catOpen}
+        onClose={() => setCatOpen(false)}
+        title={editingCat ? 'Editar categoría' : 'Nueva categoría de menú'}
+        subtitle="Agrupa tus platos o productos: Entradas, Platos fuertes, Bebidas…"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setCatOpen(false)}>Cancelar</Button>
+            <Button onClick={() => saveCategory.mutate()} loading={saveCategory.isPending} disabled={!catForm.name.trim()}>Guardar</Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="Nombre" required>
+            <Input value={catForm.name} onChange={(event) => setCatForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ej. Platos fuertes" />
+          </Field>
+          <Field label="Descripción">
+            <Input value={catForm.description} onChange={(event) => setCatForm((current) => ({ ...current, description: event.target.value }))} placeholder="Opcional" />
+          </Field>
+          <Field label="Orden" hint="Un número menor aparece primero.">
+            <Input inputMode="numeric" value={catForm.position} onChange={(event) => setCatForm((current) => ({ ...current, position: event.target.value }))} />
+          </Field>
+          <Toggle checked={catForm.isActive} onChange={(value) => setCatForm((current) => ({ ...current, isActive: value }))} label="Categoría visible para el bot" />
+        </div>
+      </Modal>
+
+      <Modal
+        open={itemOpen}
+        onClose={() => setItemOpen(false)}
+        title={editingItem ? 'Editar ítem del menú' : 'Nuevo ítem del menú'}
+        subtitle="El bot incluye los ítems disponibles con su precio."
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setItemOpen(false)}>Cancelar</Button>
+            <Button onClick={() => saveItem.mutate()} loading={saveItem.isPending} disabled={!itemForm.name.trim() || !itemForm.categoryId}>Guardar</Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="Categoría" required>
+            <Select value={itemForm.categoryId} onChange={(event) => setItemForm((current) => ({ ...current, categoryId: event.target.value }))}>
+              <option value="">Selecciona una categoría</option>
+              {(menu?.categories ?? []).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </Select>
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Nombre" required>
+              <Input value={itemForm.name} onChange={(event) => setItemForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ej. Bandeja paisa" />
+            </Field>
+            <Field label={`Precio (${symbol})`} required>
+              <Input inputMode="decimal" value={itemForm.price} onChange={(event) => setItemForm((current) => ({ ...current, price: event.target.value }))} placeholder="25000" />
+            </Field>
+          </div>
+          <Field label="Descripción">
+            <Textarea value={itemForm.description} onChange={(event) => setItemForm((current) => ({ ...current, description: event.target.value }))} rows={2} placeholder="Frijoles, arroz, chicharrón, huevo, plátano, arepa y chorizo." />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Etiquetas" hint="Ej. vegetariano, picante, sin gluten.">
+              <Input value={itemForm.tags} onChange={(event) => setItemForm((current) => ({ ...current, tags: event.target.value }))} placeholder="vegetariano" />
+            </Field>
+            <Field label="Orden" hint="Un número menor aparece primero.">
+              <Input inputMode="numeric" value={itemForm.position} onChange={(event) => setItemForm((current) => ({ ...current, position: event.target.value }))} />
+            </Field>
+          </div>
+          <Toggle checked={itemForm.isAvailable} onChange={(value) => setItemForm((current) => ({ ...current, isAvailable: value }))} label="Disponible" description="Si lo desactivas, el bot lo omite del menú." />
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={deletingCat !== null}
+        onClose={() => setDeletingCat(null)}
+        onConfirm={() => deletingCat && deleteCategory.mutate(deletingCat.id)}
+        title="Eliminar categoría"
+        message={`Se eliminará "${deletingCat?.name ?? ''}" junto con todos sus ítems.`}
+        loading={deleteCategory.isPending}
+      />
+
+      <ConfirmDialog
+        open={deletingItem !== null}
+        onClose={() => setDeletingItem(null)}
+        onConfirm={() => deletingItem && deleteItem.mutate(deletingItem.id)}
+        title="Eliminar ítem"
+        message={`Se eliminará "${deletingItem?.name ?? ''}" del menú.`}
+        loading={deleteItem.isPending}
+      />
+
       <div className="mt-4 flex items-center gap-2 text-[10.5px] text-muted">
         <Bot className="size-3" /> Los mensajes simulados no se envían a clientes reales.
       </div>
@@ -1049,6 +1468,16 @@ function Bubble({ message }: { message: Message }) {
           </span>
         )}
         <p className="whitespace-pre-line text-[11.5px] leading-relaxed">{message.body}</p>
+        {message.type === 'document' && message.mediaUrl && (
+          <a
+            href={message.mediaUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={cn('mt-1.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[9.5px] font-semibold', outbound ? 'bg-white/15 text-white' : 'bg-brand-50 text-brand-700')}
+          >
+            <FileText className="size-3" /> Ver PDF del menú
+          </a>
+        )}
         <div className={cn('mt-1 flex items-center justify-end gap-1 text-[8.5px]', outbound ? 'text-white/60' : 'text-muted')}>
           {timeOnly(message.createdAt)}
           {outbound && <CheckCheck className="size-3" />}

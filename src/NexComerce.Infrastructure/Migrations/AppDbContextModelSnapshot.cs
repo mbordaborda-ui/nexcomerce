@@ -1536,6 +1536,88 @@ namespace NexComerce.Infrastructure.Migrations
                     b.ToTable("Conversations");
                 });
 
+            modelBuilder.Entity("NexComerce.Domain.WhatsApp.MenuCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Position");
+
+                    b.ToTable("MenuCategories");
+                });
+
+            modelBuilder.Entity("NexComerce.Domain.WhatsApp.MenuItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Tags")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("TenantId", "CategoryId");
+
+                    b.ToTable("MenuItems");
+                });
+
             modelBuilder.Entity("NexComerce.Domain.WhatsApp.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1678,6 +1760,24 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Property<string>("LocationText")
                         .HasColumnType("text");
 
+                    b.Property<bool>("MenuEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MenuPdfCaption")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("MenuPdfContent")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("MenuPdfFileName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MenuPdfToken")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MenuPdfUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("OptOutKeywords")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1696,6 +1796,9 @@ namespace NexComerce.Infrastructure.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("Respect24HourWindow")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SendMenuPdf")
                         .HasColumnType("boolean");
 
                     b.Property<string>("ServicesText")
@@ -1953,6 +2056,17 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Navigation("Contact");
                 });
 
+            modelBuilder.Entity("NexComerce.Domain.WhatsApp.MenuItem", b =>
+                {
+                    b.HasOne("NexComerce.Domain.WhatsApp.MenuCategory", "Category")
+                        .WithMany("Items")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("NexComerce.Domain.WhatsApp.Message", b =>
                 {
                     b.HasOne("NexComerce.Domain.WhatsApp.Conversation", "Conversation")
@@ -2009,6 +2123,11 @@ namespace NexComerce.Infrastructure.Migrations
             modelBuilder.Entity("NexComerce.Domain.WhatsApp.Conversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("NexComerce.Domain.WhatsApp.MenuCategory", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

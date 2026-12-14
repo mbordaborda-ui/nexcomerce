@@ -228,6 +228,7 @@ app.MapOperationsPlusEndpoints();
 app.MapBillingEndpoints();
 app.MapReportEndpoints();
 app.MapWhatsAppEndpoints();
+app.MapWhatsAppMenuEndpoints();
 
 // Serve the built SPA when it is published inside wwwroot (single-service deployment).
 if (hasSpa)

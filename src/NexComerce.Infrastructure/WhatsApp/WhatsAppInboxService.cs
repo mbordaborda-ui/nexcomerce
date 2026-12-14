@@ -141,13 +141,18 @@ public sealed class WhatsAppInboxService(AppDbContext db, WhatsAppBot bot, Whats
         }
 
         var result = await bot.HandleAsync(account, tenant, text ?? string.Empty, conversation.Id, ct);
-        var sendResult = await sender.SendTextAsync(account, waId, result.Reply, ct);
+        var isDocument = !string.IsNullOrWhiteSpace(result.DocumentUrl);
+        var sendResult = isDocument
+            ? await sender.SendDocumentAsync(account, waId, result.DocumentUrl!, result.DocumentFileName ?? "menu.pdf", result.Reply, ct)
+            : await sender.SendTextAsync(account, waId, result.Reply, ct);
 
         db.Messages.Add(new Message
         {
             ConversationId = conversation.Id,
             Direction = MessageDirection.Outbound,
             Body = result.Reply,
+            Type = isDocument ? "document" : "text",
+            MediaUrl = isDocument ? result.DocumentUrl : null,
             IsAutomated = true,
             Intent = result.Intent,
             Status = StatusOf(sendResult),

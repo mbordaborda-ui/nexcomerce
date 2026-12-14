@@ -567,6 +567,39 @@ export interface BotReply {
   intent: string
   handoff: boolean
   products: { id: string; name: string; price: number; stock: number; imageUrl?: string | null; sku?: string | null }[]
+  documentUrl?: string | null
+  documentFileName?: string | null
+}
+
+export interface MenuItem {
+  id: string
+  categoryId: string
+  name: string
+  description?: string | null
+  price: number
+  isAvailable: boolean
+  position: number
+  tags?: string | null
+}
+
+export interface MenuCategory {
+  id: string
+  name: string
+  description?: string | null
+  position: number
+  isActive: boolean
+  items: MenuItem[]
+}
+
+export interface WhatsAppMenu {
+  menuEnabled: boolean
+  sendMenuPdf: boolean
+  menuPdfCaption?: string | null
+  pdfMode: string
+  pdfFileName?: string | null
+  pdfSizeBytes?: number | null
+  pdfUrl?: string | null
+  categories: MenuCategory[]
 }
 
 export interface WebhookInfo {

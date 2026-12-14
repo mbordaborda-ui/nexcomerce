@@ -189,8 +189,22 @@ public record WhatsAppStatsDto(int TotalConversations, int OpenConversations, in
 public record DailyCountDto(string Date, int Inbound, int Outbound);
 public record IntentCountDto(string Intent, int Count);
 public record SimulateRequest(string Message);
-public record BotReplyDto(string Reply, string Intent, bool Handoff, List<BotProductDto> Products);
+public record BotReplyDto(string Reply, string Intent, bool Handoff, List<BotProductDto> Products,
+    string? DocumentUrl = null, string? DocumentFileName = null);
 public record BotProductDto(Guid Id, string Name, decimal Price, int Stock, string? ImageUrl, string? Sku);
+
+// ── Menú del chatbot ────────────────────────────────────────────────────────
+public record MenuItemDto(Guid Id, Guid CategoryId, string Name, string? Description, decimal Price,
+    bool IsAvailable, int Position, string? Tags);
+public record MenuCategoryDto(Guid Id, string Name, string? Description, int Position, bool IsActive, List<MenuItemDto> Items);
+public record WhatsAppMenuDto(bool MenuEnabled, bool SendMenuPdf, string? MenuPdfCaption, string PdfMode,
+    string? PdfFileName, long? PdfSizeBytes, string? PdfUrl, List<MenuCategoryDto> Categories);
+public record SaveMenuCategoryRequest(string Name, string? Description, int Position, bool IsActive);
+public record SaveMenuItemRequest(Guid CategoryId, string Name, string? Description, decimal Price,
+    bool IsAvailable, int Position, string? Tags);
+public record SaveMenuSettingsRequest(bool MenuEnabled, bool SendMenuPdf, string? MenuPdfCaption);
+public record SaveMenuPdfUrlRequest(string? Url);
+public record UploadMenuPdfRequest(string FileName, string ContentBase64);
 public record TestSendRequest(string To, string Message);
 public record MetaTestRequest(string? PhoneNumberId, string? AccessToken, string? WabaId);
 public record MetaTestResultDto(bool Ok, string? DisplayPhoneNumber, string? VerifiedName, string? QualityRating,

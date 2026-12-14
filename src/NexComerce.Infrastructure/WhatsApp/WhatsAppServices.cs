@@ -20,6 +20,8 @@ public sealed class WhatsAppOptions
     public string? AiApiKey { get; set; }
     public string AiModel { get; set; } = "gpt-4o-mini";
     public string EncryptionKey { get; set; } = "nexcomerce-secrets-development-key-2026";
+    /// <summary>Public API origin used to build links Meta can download (e.g. the menu PDF).</summary>
+    public string? PublicUrl { get; set; }
 }
 
 /// <summary>AES-GCM protection for provider tokens so they are never stored in plain text.</summary>
@@ -93,7 +95,49 @@ public sealed class WhatsAppSender(HttpClient http, SecretProtector protector, W
             type = "text",
             text = new { preview_url = false, body = text }
         };
+        return await PostAsync(account, token, payload, ct);
+    }
 
+    /// <summary>Sends a document (e.g. the menu PDF) from a public HTTPS link Meta can download.</summary>
+    public async Task<SendResult> SendDocumentAsync(WhatsAppAccount account, string to, string link, string fileName,
+        string? caption, CancellationToken ct = default)
+    {
+        var token = protector.Unprotect(account.AccessToken);
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(account.PhoneNumberId))
+            return new SendResult(false, true, null, null);
+
+        var recipient = new string((to ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (string.IsNullOrWhiteSpace(recipient))
+            return new SendResult(false, false, null, "Número de destino inválido.");
+        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            return new SendResult(false, false, null, "El enlace del documento no es válido.");
+
+        var safeName = string.IsNullOrWhiteSpace(fileName) ? "menu.pdf" : fileName.Trim();
+        if (safeName.Length > 120) safeName = safeName[..120];
+        var safeCaption = (caption ?? string.Empty).Trim();
+        if (safeCaption.Length > 1024) safeCaption = safeCaption[..1024];
+
+        var document = new Dictionary<string, object>
+        {
+            ["link"] = link,
+            ["filename"] = safeName
+        };
+        if (!string.IsNullOrWhiteSpace(safeCaption)) document["caption"] = safeCaption;
+
+        var payload = new
+        {
+            messaging_product = "whatsapp",
+            recipient_type = "individual",
+            to = recipient,
+            type = "document",
+            document
+        };
+        return await PostAsync(account, token, payload, ct);
+    }
+
+    private async Task<SendResult> PostAsync(WhatsAppAccount account, string token, object payload, CancellationToken ct)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.GraphBaseUrl}/{account.PhoneNumberId}/messages")
         {
             Content = JsonContent.Create(payload)
@@ -121,14 +165,22 @@ public sealed class WhatsAppSender(HttpClient http, SecretProtector protector, W
 }
 
 public record BotProduct(Guid Id, string Name, decimal Price, int Stock, string? ImageUrl, string? Sku);
-public record BotReply(string Reply, string Intent, bool Handoff, IReadOnlyList<BotProduct> Products);
+public record BotReply(string Reply, string Intent, bool Handoff, IReadOnlyList<BotProduct> Products,
+    string? DocumentUrl = null, string? DocumentFileName = null);
 
 /// <summary>
 /// Personalized business assistant. It replies from FAQs and the catalog, and can delegate
 /// free-form answers to the tenant's own AI provider (OpenAI-compatible) when configured.
 /// </summary>
-public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtector protector)
+public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtector protector, WhatsAppOptions options)
 {
+    private static readonly string[] MenuKeywords =
+    [
+        "menu", "menus", "carta", "carta de precios", "plato", "platos", "comida", "comidas", "comer", "bebida",
+        "bebidas", "postre", "postres", "desayuno", "desayunos", "almuerzo", "almuerzos", "cena", "cenas",
+        "restaurante", "cafeteria", "algo para comer", "que tienen para comer", "que hay de comer", "que venden para comer"
+    ];
+
     private static readonly string[] StopWords =
     [
         "de","la","el","los","las","que","cuanto","cuánto","vale","precio","precios","tienen","tienes","hay","disponible",
@@ -180,6 +232,36 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtecto
 
         if (IsHandoff(normalized, account))
             return new BotReply(account.HandoffMessage, "handoff", true, []);
+
+        if (account.MenuEnabled && ContainsMenuIntent(normalized))
+        {
+            var menuCategories = await db.MenuCategories.AsNoTracking()
+                .Include(c => c.Items)
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.Position).ThenBy(c => c.Name)
+                .ToListAsync(ct);
+            var hasItems = menuCategories.Any(c => c.Items.Any(i => i.IsAvailable));
+            var documentUrl = ResolveMenuDocumentUrl(account);
+
+            if (account.SendMenuPdf && !string.IsNullOrWhiteSpace(documentUrl))
+            {
+                var caption = string.IsNullOrWhiteSpace(account.MenuPdfCaption)
+                    ? "Este es nuestro menú 📋"
+                    : account.MenuPdfCaption!;
+                return new BotReply(caption, "menu_pdf", false, [], documentUrl, account.MenuPdfFileName ?? "menu.pdf");
+            }
+
+            if (hasItems)
+            {
+                var reply = BuildMenuReply(tenant, menuCategories);
+                if (!string.IsNullOrWhiteSpace(documentUrl))
+                    reply += $"\n\n📄 También puedes ver el menú en PDF: {documentUrl}";
+                return new BotReply(reply, "menu", false, []);
+            }
+
+            if (!string.IsNullOrWhiteSpace(documentUrl))
+                return new BotReply($"📄 Aquí tienes nuestro menú: {documentUrl}", "menu", false, []);
+        }
 
         if (account.ProductLookupEnabled &&
             ContainsAny(normalized, ["precio", "precios", "cuanto", "cuesta", "vale", "disponible", "disponibilidad", "tienen", "tienes", "busco", "quiero", "comprar", "catalogo", "producto", "audifonos", "camiseta", "zapatos", "vestido", "jean", "smarwatch", "reloj"]))
@@ -333,6 +415,29 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtecto
                 sb.AppendLine($"- {p.Name} | {Money(tenant, p.Price)} | {(p.TrackStock ? p.Stock.ToString() : "servicio")}");
         }
 
+        if (account.MenuEnabled)
+        {
+            var menuCategories = await db.MenuCategories.AsNoTracking()
+                .Include(c => c.Items)
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.Position).ThenBy(c => c.Name)
+                .ToListAsync(ct);
+            var withItems = menuCategories.Where(c => c.Items.Any(i => i.IsAvailable)).ToList();
+            if (withItems.Count > 0)
+            {
+                sb.AppendLine("MENÚ (categoría | ítem | precio | descripción | etiquetas):");
+                foreach (var category in withItems)
+                {
+                    foreach (var item in category.Items.Where(i => i.IsAvailable).OrderBy(i => i.Position).ThenBy(i => i.Name))
+                    {
+                        var description = string.IsNullOrWhiteSpace(item.Description) ? "" : item.Description!.Trim();
+                        var tags = string.IsNullOrWhiteSpace(item.Tags) ? "" : $"[{item.Tags!.Trim()}]";
+                        sb.AppendLine($"- {category.Name} | {item.Name} | {Money(tenant, item.Price)} | {description} {tags}".TrimEnd());
+                    }
+                }
+            }
+        }
+
         if (faqs.Count > 0)
         {
             sb.AppendLine("PREGUNTAS FRECUENTES:");
@@ -341,6 +446,57 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtecto
         }
 
         return sb.ToString();
+    }
+
+    private static bool ContainsMenuIntent(string normalized)
+    {
+        var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var keyword in MenuKeywords)
+        {
+            if (keyword.Contains(' '))
+            {
+                if (normalized.Contains(keyword, StringComparison.Ordinal)) return true;
+            }
+            else if (tokens.Contains(keyword))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private string? ResolveMenuDocumentUrl(WhatsAppAccount account)
+    {
+        if (account.MenuPdfContent is { Length: > 0 } && !string.IsNullOrWhiteSpace(account.MenuPdfToken))
+        {
+            return !string.IsNullOrWhiteSpace(options.PublicUrl)
+                ? $"{options.PublicUrl!.TrimEnd('/')}/api/public/menu/{account.MenuPdfToken}"
+                : account.MenuPdfUrl;
+        }
+        return string.IsNullOrWhiteSpace(account.MenuPdfUrl) ? null : account.MenuPdfUrl;
+    }
+
+    private static string BuildMenuReply(Tenant tenant, List<MenuCategory> categories)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"*Menú de {tenant.Name}*");
+        foreach (var category in categories)
+        {
+            var items = category.Items.Where(i => i.IsAvailable)
+                .OrderBy(i => i.Position).ThenBy(i => i.Name).ToList();
+            if (items.Count == 0) continue;
+            sb.AppendLine();
+            sb.AppendLine($"*{category.Name}*");
+            foreach (var item in items)
+            {
+                var line = $"• {item.Name} — {Money(tenant, item.Price)}";
+                if (!string.IsNullOrWhiteSpace(item.Description)) line += $" ({item.Description!.Trim()})";
+                if (!string.IsNullOrWhiteSpace(item.Tags)) line += $" [{item.Tags!.Trim()}]";
+                sb.AppendLine(line);
+            }
+        }
+        var text = sb.ToString().Trim();
+        return text.Length > 3500 ? text[..3500] + "\n…" : text;
     }
 
     private static string Truncate(string value, int max) =>

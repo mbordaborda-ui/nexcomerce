@@ -368,7 +368,8 @@ public static class WhatsAppEndpoints
             var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
             var result = await bot.HandleAsync(account, tenant, request.Message);
             return Results.Ok(new BotReplyDto(result.Reply, result.Intent, result.Handoff,
-                result.Products.Select(p => new BotProductDto(p.Id, p.Name, p.Price, p.Stock, p.ImageUrl, p.Sku)).ToList()));
+                result.Products.Select(p => new BotProductDto(p.Id, p.Name, p.Price, p.Stock, p.ImageUrl, p.Sku)).ToList(),
+                result.DocumentUrl, result.DocumentFileName));
         }).RequirePermission(Permissions.WhatsAppManage);
 
         group.MapPost("/test-send", async (TestSendRequest request, AppDbContext db, WhatsAppSender sender) =>

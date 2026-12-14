@@ -44,6 +44,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<WhatsAppFaq> WhatsAppFaqs => Set<WhatsAppFaq>();
+    public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<SubscriptionInvoice> SubscriptionInvoices => Set<SubscriptionInvoice>();
     public DbSet<CashSession> CashSessions => Set<CashSession>();
@@ -143,6 +145,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
 
         modelBuilder.Entity<WhatsAppAccount>(e => e.HasIndex(x => new { x.TenantId, x.PhoneNumberId }));
         modelBuilder.Entity<WhatsAppContact>(e => e.HasIndex(x => new { x.TenantId, x.WaId }).IsUnique());
+        modelBuilder.Entity<MenuCategory>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Position });
+            e.HasMany(x => x.Items).WithOne(x => x.Category).HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<MenuItem>(e =>
+        {
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.TenantId, x.CategoryId });
+        });
         modelBuilder.Entity<Conversation>(e =>
         {
             e.HasOne(x => x.Contact).WithMany().HasForeignKey(x => x.ContactId).OnDelete(DeleteBehavior.Cascade);
@@ -237,6 +249,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         modelBuilder.Entity<Conversation>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Message>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<WhatsAppFaq>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<MenuCategory>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<MenuItem>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Subscription>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<SubscriptionInvoice>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<CashMovement>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);

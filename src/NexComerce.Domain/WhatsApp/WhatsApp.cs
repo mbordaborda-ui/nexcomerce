@@ -47,6 +47,15 @@ public class WhatsAppAccount : TenantEntity
     public string HandoffKeywords { get; set; } = "asesor,humano,persona real,agente,vendedor,hablar con alguien,atencion al cliente";
     public string OptOutMessage { get; set; } =
         "Listo, no enviaremos más mensajes automáticos. Si necesitas algo, escríbenos y con gusto te ayudamos. 💜";
+
+    // ── Menú / carta ────────────────────────────────────────────────────────
+    public bool MenuEnabled { get; set; } = true;
+    public bool SendMenuPdf { get; set; }
+    public string? MenuPdfUrl { get; set; }
+    public string? MenuPdfFileName { get; set; }
+    public string? MenuPdfToken { get; set; }
+    public byte[]? MenuPdfContent { get; set; }
+    public string? MenuPdfCaption { get; set; } = "Este es nuestro menú 📋 ¿Qué te gustaría pedir?";
 }
 
 public class WhatsAppContact : TenantEntity
@@ -105,4 +114,26 @@ public class WhatsAppFaq : TenantEntity
     public string? Keywords { get; set; }
     public int Priority { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Menu category (e.g. Entradas, Platos fuertes, Bebidas) configured for the bot.</summary>
+public class MenuCategory : TenantEntity
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int Position { get; set; }
+    public bool IsActive { get; set; } = true;
+    public ICollection<MenuItem> Items { get; set; } = [];
+}
+
+public class MenuItem : TenantEntity
+{
+    public Guid CategoryId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public decimal Price { get; set; }
+    public bool IsAvailable { get; set; } = true;
+    public int Position { get; set; }
+    public string? Tags { get; set; }
+    public MenuCategory? Category { get; set; }
 }
