@@ -28,6 +28,25 @@ public class WhatsAppAccount : TenantEntity
     public bool AutoReplyEnabled { get; set; } = true;
     public bool ProductLookupEnabled { get; set; } = true;
     public DateTime? ConnectedAt { get; set; }
+
+    // ── Asistente IA ────────────────────────────────────────────────────────
+    /// <summary>Encrypted API key of the AI provider. Falls back to the server key when empty.</summary>
+    public string? AiApiKey { get; set; }
+    public string? AiProvider { get; set; } = "openai";
+    public string? AiBaseUrl { get; set; }
+    public decimal AiTemperature { get; set; } = 0.3m;
+    public int AiMaxTokens { get; set; } = 350;
+    public string? AiLanguage { get; set; } = "es";
+    public string? AiTone { get; set; }
+    public bool AiFallbackToHuman { get; set; } = true;
+
+    // ── Seguridad anti-bloqueo ──────────────────────────────────────────────
+    public bool Respect24HourWindow { get; set; } = true;
+    public int AutomatedRepliesPerHour { get; set; } = 25;
+    public string OptOutKeywords { get; set; } = "baja,stop,no molestar,cancelar,no escribir,no gracias";
+    public string HandoffKeywords { get; set; } = "asesor,humano,persona real,agente,vendedor,hablar con alguien,atencion al cliente";
+    public string OptOutMessage { get; set; } =
+        "Listo, no enviaremos más mensajes automáticos. Si necesitas algo, escríbenos y con gusto te ayudamos. 💜";
 }
 
 public class WhatsAppContact : TenantEntity
@@ -37,8 +56,11 @@ public class WhatsAppContact : TenantEntity
     public string? Phone { get; set; }
     public Guid? CustomerId { get; set; }
     public DateTime LastMessageAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastInboundAt { get; set; }
     public int UnreadCount { get; set; }
     public bool IsBlocked { get; set; }
+    public DateTime? OptedOutAt { get; set; }
+    public string? OptOutReason { get; set; }
     public string? AvatarUrl { get; set; }
 }
 
@@ -65,6 +87,8 @@ public class Message : TenantEntity
     public string? Type { get; set; } = "text";
     public string? MediaUrl { get; set; }
     public string? Status { get; set; }
+    public DateTime? StatusUpdatedAt { get; set; }
+    public string? FailureReason { get; set; }
     public bool IsAutomated { get; set; }
     public string? Intent { get; set; }
     public Guid? SentByUserId { get; set; }

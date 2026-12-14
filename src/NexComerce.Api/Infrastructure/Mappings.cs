@@ -78,11 +78,14 @@ public static class Map
         e.Id, e.Category, e.Description, e.Amount, e.Date, e.PaymentMethod.ToString(), e.SupplierId,
         supplierName, e.BranchId, branchName, e.Notes, e.IsRecurring, e.CreatedAt);
 
-    public static WhatsAppAccountDto ToDto(this WhatsAppAccount a, bool aiKeyConfigured) => new(
+    public static WhatsAppAccountDto ToDto(this WhatsAppAccount a, string aiKeySource) => new(
         a.Id, a.WabaId, a.PhoneNumberId, a.DisplayPhoneNumber, !string.IsNullOrEmpty(a.AccessToken),
-        a.VerifyToken, a.IsEnabled, a.AiEnabled, a.AiModel, a.WelcomeMessage, a.FallbackMessage,
-        a.HandoffMessage, a.BusinessHoursText, a.LocationText, a.PaymentMethodsText, a.ServicesText,
-        a.SystemPrompt, a.AutoReplyEnabled, a.ProductLookupEnabled, a.ConnectedAt, aiKeyConfigured);
+        !string.IsNullOrEmpty(a.AppSecret), a.VerifyToken, a.IsEnabled, a.AiEnabled, a.AiModel,
+        a.WelcomeMessage, a.FallbackMessage, a.HandoffMessage, a.BusinessHoursText, a.LocationText,
+        a.PaymentMethodsText, a.ServicesText, a.SystemPrompt, a.AutoReplyEnabled, a.ProductLookupEnabled,
+        a.ConnectedAt, aiKeySource != "none", aiKeySource, !string.IsNullOrEmpty(a.AiApiKey), a.AiProvider,
+        a.AiBaseUrl, a.AiTemperature, a.AiMaxTokens, a.AiLanguage, a.AiTone, a.AiFallbackToHuman,
+        a.Respect24HourWindow, a.AutomatedRepliesPerHour, a.OptOutKeywords, a.HandoffKeywords, a.OptOutMessage);
 
     public static WhatsAppFaqDto ToDto(this WhatsAppFaq f) => new(
         f.Id, f.Question, f.Answer, f.Keywords, f.Priority, f.IsActive);

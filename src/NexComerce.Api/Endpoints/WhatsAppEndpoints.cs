@@ -22,7 +22,7 @@ public static class WhatsAppEndpoints
         group.MapGet("/account", async (AppDbContext db, WhatsAppOptions options) =>
         {
             var account = await GetOrCreateAccount(db);
-            return Results.Ok(account.ToDto(!string.IsNullOrWhiteSpace(options.AiApiKey)));
+            return Results.Ok(AccountDto(account, options));
         });
 
         group.MapPut("/account", async (SaveWhatsAppAccountRequest request, AppDbContext db, SecretProtector protector, WhatsAppOptions options) =>
@@ -33,7 +33,7 @@ public static class WhatsAppEndpoints
             account.DisplayPhoneNumber = request.DisplayPhoneNumber;
             account.IsEnabled = request.IsEnabled;
             account.AiEnabled = request.AiEnabled;
-            account.AiModel = request.AiModel;
+            account.AiModel = string.IsNullOrWhiteSpace(request.AiModel) ? account.AiModel : request.AiModel.Trim();
             account.WelcomeMessage = Guard.Require(request.WelcomeMessage, "El mensaje de bienvenida es obligatorio.");
             account.FallbackMessage = Guard.Require(request.FallbackMessage, "El mensaje de respaldo es obligatorio.");
             account.HandoffMessage = Guard.Require(request.HandoffMessage, "El mensaje de transferencia es obligatorio.");
@@ -44,12 +44,54 @@ public static class WhatsAppEndpoints
             account.SystemPrompt = request.SystemPrompt;
             account.AutoReplyEnabled = request.AutoReplyEnabled;
             account.ProductLookupEnabled = request.ProductLookupEnabled;
+
             if (!string.IsNullOrWhiteSpace(request.AccessToken))
                 account.AccessToken = protector.Protect(request.AccessToken.Trim());
+            if (!string.IsNullOrWhiteSpace(request.AppSecret))
+                account.AppSecret = protector.Protect(request.AppSecret.Trim());
+
+            // ── AI provider ─────────────────────────────────────────────────
+            if (request.ClearAiApiKey) account.AiApiKey = null;
+            else if (!string.IsNullOrWhiteSpace(request.AiApiKey))
+                account.AiApiKey = protector.Protect(request.AiApiKey.Trim());
+
+            if (!string.IsNullOrWhiteSpace(request.AiBaseUrl))
+            {
+                var raw = request.AiBaseUrl.Trim().TrimEnd('/');
+                if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                    Guard.BadRequest("La URL base de IA debe ser una URL http(s) válida.");
+                account.AiBaseUrl = raw;
+            }
+            else
+            {
+                account.AiBaseUrl = null;
+            }
+
+            account.AiProvider = string.IsNullOrWhiteSpace(request.AiProvider) ? "openai" : request.AiProvider.Trim();
+            account.AiTemperature = Math.Clamp(request.AiTemperature, 0m, 2m);
+            account.AiMaxTokens = Math.Clamp(request.AiMaxTokens <= 0 ? 350 : request.AiMaxTokens, 50, 2000);
+            account.AiLanguage = string.IsNullOrWhiteSpace(request.AiLanguage) ? "es" : request.AiLanguage.Trim();
+            account.AiTone = string.IsNullOrWhiteSpace(request.AiTone) ? null : request.AiTone.Trim();
+            account.AiFallbackToHuman = request.AiFallbackToHuman;
+
+            // ── Anti-blocking rules ─────────────────────────────────────────
+            account.Respect24HourWindow = request.Respect24HourWindow;
+            account.AutomatedRepliesPerHour = Math.Clamp(request.AutomatedRepliesPerHour, 0, 500);
+            account.OptOutKeywords = string.IsNullOrWhiteSpace(request.OptOutKeywords)
+                ? account.OptOutKeywords
+                : request.OptOutKeywords.Trim();
+            account.HandoffKeywords = string.IsNullOrWhiteSpace(request.HandoffKeywords)
+                ? account.HandoffKeywords
+                : request.HandoffKeywords.Trim();
+            account.OptOutMessage = string.IsNullOrWhiteSpace(request.OptOutMessage)
+                ? account.OptOutMessage
+                : request.OptOutMessage.Trim();
+
             if (account.IsEnabled && !string.IsNullOrWhiteSpace(account.PhoneNumberId)) account.ConnectedAt ??= DateTime.UtcNow;
 
             await db.SaveChangesAsync();
-            return Results.Ok(account.ToDto(!string.IsNullOrWhiteSpace(options.AiApiKey)));
+            return Results.Ok(AccountDto(account, options));
         }).RequirePermission(Permissions.WhatsAppManage);
 
         group.MapPost("/account/generate-verify-token", async (AppDbContext db, WhatsAppOptions options) =>
@@ -57,7 +99,51 @@ public static class WhatsAppEndpoints
             var account = await GetOrCreateAccount(db);
             account.VerifyToken = Guid.NewGuid().ToString("N");
             await db.SaveChangesAsync();
-            return Results.Ok(account.ToDto(!string.IsNullOrWhiteSpace(options.AiApiKey)));
+            return Results.Ok(AccountDto(account, options));
+        }).RequirePermission(Permissions.WhatsAppManage);
+
+        // Live check of the configured AI provider (per tenant or server fallback).
+        group.MapPost("/account/test-ai", async (TestAiRequest request, AppDbContext db, AiChatClient ai,
+            SecretProtector protector, WhatsAppOptions options) =>
+        {
+            var account = await GetOrCreateAccount(db);
+            var credentials = ai.Resolve(account, protector);
+            if (string.IsNullOrWhiteSpace(credentials.ApiKey))
+                return Results.Ok(new TestAiResultDto(false, null,
+                    "No hay una API key de IA configurada (ni del negocio ni del servidor).", "none", credentials.Model));
+
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == account.TenantId);
+            var system = WhatsAppBot.BuildSystemPrompt(account, tenant);
+            var prompt = string.IsNullOrWhiteSpace(request.Message)
+                ? "Hola, responde con una frase corta confirmando que estás conectado."
+                : request.Message!;
+            var result = await ai.CompleteAsync(system, "Prueba de conexión. Responde en una sola frase.",
+                [("user", prompt)], credentials);
+            return Results.Ok(new TestAiResultDto(result.Ok, result.Reply, result.Error,
+                ai.KeySource(account, protector), credentials.Model));
+        }).RequirePermission(Permissions.WhatsAppManage);
+
+        group.MapGet("/account/diagnostics", async (AppDbContext db, HttpContext http, IConfiguration config, WhatsAppOptions options) =>
+        {
+            var account = await GetOrCreateAccount(db);
+            var baseUrl = config["App:PublicUrl"]?.TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(baseUrl)) baseUrl = $"{http.Request.Scheme}://{http.Request.Host}";
+            var source = !string.IsNullOrWhiteSpace(account.AiApiKey) ? "tenant"
+                : !string.IsNullOrWhiteSpace(options.AiApiKey) ? "server" : "none";
+            var metaConfigured = account.IsEnabled && !string.IsNullOrWhiteSpace(account.PhoneNumberId) &&
+                                 !string.IsNullOrWhiteSpace(account.AccessToken);
+            var signatureConfigured = !string.IsNullOrWhiteSpace(account.AppSecret);
+
+            var recommendations = new List<string>();
+            if (!metaConfigured) recommendations.Add("Completa Phone Number ID y Access Token de Meta y activa la conexión.");
+            if (!signatureConfigured) recommendations.Add("Configura el App Secret para validar la firma del webhook.");
+            if (source == "none") recommendations.Add("Agrega una API key de IA para respuestas personalizadas.");
+            if (!account.AiEnabled) recommendations.Add("Activa el asistente de IA.");
+            if (account.AutomatedRepliesPerHour == 0) recommendations.Add("Define un límite de respuestas automáticas por hora.");
+            if (string.IsNullOrWhiteSpace(account.OptOutKeywords)) recommendations.Add("Define palabras de opt-out (BAJA, STOP…).");
+
+            return Results.Ok(new WhatsAppDiagnosticsDto(metaConfigured, signatureConfigured, source != "none",
+                source, account.AiModel, $"{baseUrl}/api/webhooks/whatsapp", "v21.0", recommendations));
         }).RequirePermission(Permissions.WhatsAppManage);
 
         group.MapGet("/webhook-info", async (AppDbContext db, HttpContext http, IConfiguration config) =>
@@ -275,7 +361,7 @@ public static class WhatsAppEndpoints
         }).AllowAnonymous();
 
         app.MapPost("/api/webhooks/whatsapp", async (HttpRequest request, AppDbContext db, WhatsAppInboxService inbox,
-            ILoggerFactory loggerFactory) =>
+            SecretProtector protector, ILoggerFactory loggerFactory) =>
         {
             var logger = loggerFactory.CreateLogger("WhatsAppWebhook");
             using var reader = new StreamReader(request.Body);
@@ -297,18 +383,47 @@ public static class WhatsAppEndpoints
 
                         var account = await db.WhatsAppAccounts.IgnoreQueryFilters()
                             .FirstOrDefaultAsync(a => a.PhoneNumberId == phoneNumberId);
-                        if (account is not null && !string.IsNullOrWhiteSpace(account.AppSecret))
+                        if (account is null) continue;
+
+                        var appSecret = protector.Unprotect(account.AppSecret);
+                        if (!string.IsNullOrWhiteSpace(appSecret))
                         {
                             var signature = request.Headers["X-Hub-Signature-256"].ToString();
                             var computed = "sha256=" + Convert.ToHexString(HMACSHA256.HashData(
-                                Encoding.UTF8.GetBytes(account.AppSecret), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+                                Encoding.UTF8.GetBytes(appSecret), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
                             if (!CryptographicOperations.FixedTimeEquals(
                                 Encoding.UTF8.GetBytes(signature), Encoding.UTF8.GetBytes(computed)))
                             {
-                                logger.LogWarning("Invalid WhatsApp webhook signature");
+                                logger.LogWarning("Invalid WhatsApp webhook signature for phone {PhoneNumberId}", phoneNumberId);
                                 return Results.Unauthorized();
                             }
                         }
+
+                        // Delivery/read/failure callbacks: keep the message timeline in sync.
+                        if (value.TryGetProperty("statuses", out var statuses))
+                        {
+                            foreach (var status in statuses.EnumerateArray())
+                            {
+                                var messageId = status.TryGetProperty("id", out var sid) ? sid.GetString() : null;
+                                var state = status.TryGetProperty("status", out var st) ? st.GetString() : null;
+                                if (string.IsNullOrWhiteSpace(messageId) || string.IsNullOrWhiteSpace(state)) continue;
+                                var stored = await db.Messages.IgnoreQueryFilters()
+                                    .FirstOrDefaultAsync(m => m.ExternalId == messageId);
+                                if (stored is null) continue;
+                                stored.Status = state;
+                                stored.StatusUpdatedAt = DateTime.UtcNow;
+                                if (status.TryGetProperty("errors", out var errors) && errors.GetArrayLength() > 0)
+                                {
+                                    var error = errors[0];
+                                    stored.FailureReason = error.TryGetProperty("message", out var em)
+                                        ? em.GetString()
+                                        : error.GetRawText();
+                                }
+                            }
+                            await db.SaveChangesAsync();
+                        }
+
+                        if (!value.TryGetProperty("messages", out var messages)) continue;
 
                         string? profileName = null;
                         if (value.TryGetProperty("contacts", out var contacts) && contacts.GetArrayLength() > 0
@@ -316,16 +431,11 @@ public static class WhatsAppEndpoints
                             && profile.TryGetProperty("name", out var name))
                             profileName = name.GetString();
 
-                        if (!value.TryGetProperty("messages", out var messages)) continue;
                         foreach (var message in messages.EnumerateArray())
                         {
-                            var from = message.GetProperty("from").GetString();
+                            var from = message.TryGetProperty("from", out var fromNode) ? fromNode.GetString() : null;
                             var externalId = message.TryGetProperty("id", out var mid) ? mid.GetString() : null;
-                            var text = message.TryGetProperty("text", out var textNode) && textNode.TryGetProperty("body", out var bodyNode)
-                                ? bodyNode.GetString()
-                                : message.TryGetProperty("button", out var button) && button.TryGetProperty("text", out var btext)
-                                    ? btext.GetString()
-                                    : null;
+                            var text = ExtractText(message);
                             if (string.IsNullOrWhiteSpace(from)) continue;
                             await inbox.ProcessInboundAsync(phoneNumberId, from, profileName, text ?? string.Empty, externalId);
                         }
@@ -339,6 +449,49 @@ public static class WhatsAppEndpoints
 
             return Results.Ok(new { received = true });
         }).AllowAnonymous();
+    }
+
+    private static WhatsAppAccountDto AccountDto(WhatsAppAccount account, WhatsAppOptions options)
+    {
+        var source = !string.IsNullOrWhiteSpace(account.AiApiKey) ? "tenant"
+            : !string.IsNullOrWhiteSpace(options.AiApiKey) ? "server" : "none";
+        return account.ToDto(source);
+    }
+
+    private static string? ExtractText(JsonElement message)
+    {
+        var type = message.TryGetProperty("type", out var typeNode) ? typeNode.GetString() : null;
+        switch (type)
+        {
+            case "text":
+                return message.TryGetProperty("text", out var t) && t.TryGetProperty("body", out var b) ? b.GetString() : null;
+            case "button":
+                return message.TryGetProperty("button", out var btn) && btn.TryGetProperty("text", out var bt) ? bt.GetString() : null;
+            case "interactive":
+                if (message.TryGetProperty("interactive", out var inter))
+                {
+                    if (inter.TryGetProperty("button_reply", out var br) && br.TryGetProperty("title", out var brt))
+                        return brt.GetString();
+                    if (inter.TryGetProperty("list_reply", out var lr) && lr.TryGetProperty("title", out var lrt))
+                        return lrt.GetString();
+                }
+                return null;
+            case "location":
+                if (message.TryGetProperty("location", out var loc))
+                {
+                    var locName = loc.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    var address = loc.TryGetProperty("address", out var a) ? a.GetString() : null;
+                    return $"📍 {locName ?? "Ubicación"} {address}".Trim();
+                }
+                return null;
+            case "image": return "[imagen]";
+            case "audio": return "[audio]";
+            case "video": return "[video]";
+            case "document": return "[documento]";
+            case "sticker": return "[sticker]";
+            case null: return null;
+            default: return $"[{type}]";
+        }
     }
 
     private static async Task<WhatsAppAccount> GetOrCreateAccount(AppDbContext db)

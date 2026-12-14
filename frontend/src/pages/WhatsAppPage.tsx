@@ -7,12 +7,14 @@ import {
   CircleHelp,
   Handshake,
   Headphones,
+  KeyRound,
   MessageCircle,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
   Send,
+  ShieldCheck,
   Sparkles,
   TestTube2,
   Trash2,
@@ -28,7 +30,9 @@ import type {
   ConversationDetail,
   FAQ,
   Message,
+  TestAiResult,
   WhatsAppAccount,
+  WhatsAppDiagnostics,
   WhatsAppStats,
   WebhookInfo,
 } from '../lib/types'
@@ -59,6 +63,7 @@ type AccountForm = {
   phoneNumberId: string
   displayPhoneNumber: string
   accessToken: string
+  appSecret: string
   isEnabled: boolean
   aiEnabled: boolean
   aiModel: string
@@ -72,16 +77,36 @@ type AccountForm = {
   systemPrompt: string
   autoReplyEnabled: boolean
   productLookupEnabled: boolean
+  aiApiKey: string
+  clearAiApiKey: boolean
+  aiProvider: string
+  aiBaseUrl: string
+  aiTemperature: string
+  aiMaxTokens: string
+  aiLanguage: string
+  aiTone: string
+  aiFallbackToHuman: boolean
+  respect24HourWindow: boolean
+  automatedRepliesPerHour: string
+  optOutKeywords: string
+  handoffKeywords: string
+  optOutMessage: string
 }
 
 const emptyAccount: AccountForm = {
-  wabaId: '', phoneNumberId: '', displayPhoneNumber: '', accessToken: '', isEnabled: false,
+  wabaId: '', phoneNumberId: '', displayPhoneNumber: '', accessToken: '', appSecret: '', isEnabled: false,
   aiEnabled: true, aiModel: 'gpt-4o-mini',
   welcomeMessage: '¡Hola! 👋 Gracias por escribirnos. ¿En qué podemos ayudarte?',
   fallbackMessage: 'No entendí tu mensaje. Un asesor te ayudará en un momento.',
   handoffMessage: 'Te estamos conectando con un asesor humano. Por favor espera un momento.',
   businessHoursText: '', locationText: '', paymentMethodsText: '', servicesText: '', systemPrompt: '',
   autoReplyEnabled: true, productLookupEnabled: true,
+  aiApiKey: '', clearAiApiKey: false, aiProvider: 'openai', aiBaseUrl: '',
+  aiTemperature: '0.3', aiMaxTokens: '350', aiLanguage: 'es', aiTone: '',
+  aiFallbackToHuman: true, respect24HourWindow: true, automatedRepliesPerHour: '25',
+  optOutKeywords: 'baja,stop,no molestar,cancelar,no escribir,no gracias',
+  handoffKeywords: 'asesor,humano,persona real,agente,vendedor,hablar con alguien,atencion al cliente',
+  optOutMessage: 'Listo, no enviaremos más mensajes automáticos. Si necesitas algo, escríbenos y con gusto te ayudamos. 💜',
 }
 
 type FaqForm = { question: string; answer: string; keywords: string; priority: string; isActive: boolean }
@@ -107,6 +132,8 @@ export function WhatsAppPage() {
   const [simReply, setSimReply] = useState<BotReply | null>(null)
   const [testTo, setTestTo] = useState('')
   const [testMessage, setTestMessage] = useState('')
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [aiTest, setAiTest] = useState<TestAiResult | null>(null)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
@@ -131,6 +158,7 @@ export function WhatsAppPage() {
 
   const { data: account } = useQuery({ queryKey: ['whatsapp-account'], queryFn: () => api.get<WhatsAppAccount>('/whatsapp/account') })
   const { data: webhook } = useQuery({ queryKey: ['whatsapp-webhook'], queryFn: () => api.get<WebhookInfo>('/whatsapp/webhook-info') })
+  const { data: diagnostics } = useQuery({ queryKey: ['whatsapp-diagnostics'], queryFn: () => api.get<WhatsAppDiagnostics>('/whatsapp/account/diagnostics') })
   const { data: faqs, isLoading: faqsLoading } = useQuery({ queryKey: ['whatsapp-faqs'], queryFn: () => api.get<FAQ[]>('/whatsapp/faqs') })
 
   useEffect(() => {
@@ -140,6 +168,7 @@ export function WhatsAppPage() {
       phoneNumberId: account.phoneNumberId ?? '',
       displayPhoneNumber: account.displayPhoneNumber ?? '',
       accessToken: '',
+      appSecret: '',
       isEnabled: account.isEnabled,
       aiEnabled: account.aiEnabled,
       aiModel: account.aiModel ?? 'gpt-4o-mini',
@@ -153,6 +182,20 @@ export function WhatsAppPage() {
       systemPrompt: account.systemPrompt ?? '',
       autoReplyEnabled: account.autoReplyEnabled,
       productLookupEnabled: account.productLookupEnabled,
+      aiApiKey: '',
+      clearAiApiKey: false,
+      aiProvider: account.aiProvider ?? 'openai',
+      aiBaseUrl: account.aiBaseUrl ?? '',
+      aiTemperature: String(account.aiTemperature ?? 0.3),
+      aiMaxTokens: String(account.aiMaxTokens || 350),
+      aiLanguage: account.aiLanguage ?? 'es',
+      aiTone: account.aiTone ?? '',
+      aiFallbackToHuman: account.aiFallbackToHuman,
+      respect24HourWindow: account.respect24HourWindow,
+      automatedRepliesPerHour: String(account.automatedRepliesPerHour ?? 25),
+      optOutKeywords: account.optOutKeywords ?? '',
+      handoffKeywords: account.handoffKeywords ?? '',
+      optOutMessage: account.optOutMessage ?? '',
     })
   }, [account])
 
@@ -202,6 +245,7 @@ export function WhatsAppPage() {
         phoneNumberId: accountForm.phoneNumberId || null,
         displayPhoneNumber: accountForm.displayPhoneNumber || null,
         accessToken: accountForm.accessToken || null,
+        appSecret: accountForm.appSecret || null,
         isEnabled: accountForm.isEnabled,
         aiEnabled: accountForm.aiEnabled,
         aiModel: accountForm.aiModel || null,
@@ -215,12 +259,27 @@ export function WhatsAppPage() {
         systemPrompt: accountForm.systemPrompt || null,
         autoReplyEnabled: accountForm.autoReplyEnabled,
         productLookupEnabled: accountForm.productLookupEnabled,
+        aiApiKey: accountForm.aiApiKey || null,
+        clearAiApiKey: accountForm.clearAiApiKey,
+        aiProvider: accountForm.aiProvider || null,
+        aiBaseUrl: accountForm.aiBaseUrl || null,
+        aiTemperature: Number(accountForm.aiTemperature) || 0,
+        aiMaxTokens: Number(accountForm.aiMaxTokens) || 350,
+        aiLanguage: accountForm.aiLanguage || null,
+        aiTone: accountForm.aiTone || null,
+        aiFallbackToHuman: accountForm.aiFallbackToHuman,
+        respect24HourWindow: accountForm.respect24HourWindow,
+        automatedRepliesPerHour: Number(accountForm.automatedRepliesPerHour) || 0,
+        optOutKeywords: accountForm.optOutKeywords || null,
+        handoffKeywords: accountForm.handoffKeywords || null,
+        optOutMessage: accountForm.optOutMessage || null,
       }),
     onSuccess: () => {
       toast('Configuración de WhatsApp guardada.')
-      setAccountForm((current) => ({ ...current, accessToken: '' }))
+      setAccountForm((current) => ({ ...current, accessToken: '', appSecret: '', aiApiKey: '', clearAiApiKey: false }))
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-account'] })
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-webhook'] })
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-diagnostics'] })
     },
     onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo guardar la configuración.', 'error'),
   })
@@ -239,6 +298,16 @@ export function WhatsAppPage() {
     mutationFn: () => api.post<BotReply>('/whatsapp/simulate', { message: simInput }),
     onSuccess: (reply) => setSimReply(reply),
     onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo probar el bot.', 'error'),
+  })
+
+  const testAi = useMutation({
+    mutationFn: () => api.post<TestAiResult>('/whatsapp/account/test-ai', { message: aiPrompt || null }),
+    onSuccess: (result) => {
+      setAiTest(result)
+      toast(result.ok ? 'La IA respondió correctamente.' : 'La IA no respondió. Revisa la configuración.', result.ok ? 'success' : 'error')
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-diagnostics'] })
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo probar la IA.', 'error'),
   })
 
   const testSend = useMutation({
@@ -620,13 +689,16 @@ export function WhatsAppPage() {
               <Field label="Access Token" hint={account?.hasToken ? 'Ya hay un token guardado. Déjalo vacío para conservarlo.' : 'Token permanente de Meta.'}>
                 <Input type="password" value={accountForm.accessToken} onChange={(event) => setAccountForm((current) => ({ ...current, accessToken: event.target.value }))} placeholder={account?.hasToken ? '••••••••' : 'EAAG…'} />
               </Field>
+              <Field label="App Secret" hint={account?.hasAppSecret ? 'Ya hay un secreto guardado. Déjalo vacío para conservarlo.' : 'Secreto de la app de Meta para validar la firma del webhook.'}>
+                <Input type="password" value={accountForm.appSecret} onChange={(event) => setAccountForm((current) => ({ ...current, appSecret: event.target.value }))} placeholder={account?.hasAppSecret ? '••••••••' : 'Meta app secret'} />
+              </Field>
             </div>
 
             <div className="mt-4 space-y-3 rounded-xl border border-line p-3.5">
               <Toggle checked={accountForm.isEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, isEnabled: value }))} label="Conexión activa" description="Envía y recibe mensajes reales a través de Meta." />
               <Toggle checked={accountForm.autoReplyEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, autoReplyEnabled: value }))} label="Respuestas automáticas" description="Responde sin intervención humana." />
               <Toggle checked={accountForm.productLookupEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, productLookupEnabled: value }))} label="Consulta de productos" description="Busca precios y stock en tu catálogo." />
-              <Toggle checked={accountForm.aiEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, aiEnabled: value }))} label="Asistente con IA" description={account?.aiKeyConfigured ? 'IA configurada en el servidor.' : 'Requiere una clave de IA configurada en el servidor.'} />
+              <Toggle checked={accountForm.aiEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, aiEnabled: value }))} label="Asistente con IA" description={account?.aiKeySource === 'tenant' ? 'Usando la API key del negocio.' : account?.aiKeySource === 'server' ? 'Usando la API key del servidor.' : 'Configura una API key de IA para activarlo.'} />
             </div>
 
             <div className="mt-4 space-y-3">
@@ -655,16 +727,75 @@ export function WhatsAppPage() {
                   <Input value={accountForm.servicesText} onChange={(event) => setAccountForm((current) => ({ ...current, servicesText: event.target.value }))} placeholder="Domicilios, asesoría personalizada" />
                 </Field>
               </div>
-              <Field label="Modelo de IA">
-                <Select value={accountForm.aiModel} onChange={(event) => setAccountForm((current) => ({ ...current, aiModel: event.target.value }))}>
-                  <option value="gpt-4o-mini">gpt-4o-mini · rápido y económico</option>
-                  <option value="gpt-4o">gpt-4o · mayor calidad</option>
-                  <option value="gpt-4.1-mini">gpt-4.1-mini</option>
-                </Select>
+            <div className="mt-4 space-y-3 rounded-xl border border-brand-100 bg-brand-50/40 p-3.5">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-brand-600" />
+                <div>
+                  <p className="text-[12px] font-bold text-ink">Asistente IA personalizado</p>
+                  <p className="text-[10px] text-muted">Conecta la API de IA del negocio. Si no hay key propia, se usa la del servidor cuando exista.</p>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Proveedor">
+                  <Select value={accountForm.aiProvider} onChange={(event) => setAccountForm((current) => ({ ...current, aiProvider: event.target.value }))}>
+                    <option value="openai">OpenAI / compatible</option>
+                    <option value="azure">Azure OpenAI</option>
+                    <option value="custom">Otro compatible</option>
+                  </Select>
+                </Field>
+                <Field label="URL base de la API" hint="Déjala vacía para usar la del servidor.">
+                  <Input value={accountForm.aiBaseUrl} onChange={(event) => setAccountForm((current) => ({ ...current, aiBaseUrl: event.target.value }))} placeholder="https://api.openai.com/v1" />
+                </Field>
+                <Field label="API key de IA" hint={account?.aiKeySource === 'tenant' ? 'Ya hay una key propia guardada. Déjala vacía para conservarla.' : account?.aiKeySource === 'server' ? 'Usando la key del servidor. Puedes reemplazarla por la tuya.' : 'Aún no hay key de IA configurada.'}>
+                  <Input type="password" value={accountForm.aiApiKey} onChange={(event) => setAccountForm((current) => ({ ...current, aiApiKey: event.target.value }))} placeholder={account?.hasTenantAiKey ? '••••••••' : 'sk-…'} />
+                </Field>
+                <Field label="Modelo">
+                  <Input value={accountForm.aiModel} onChange={(event) => setAccountForm((current) => ({ ...current, aiModel: event.target.value }))} placeholder="gpt-4o-mini" />
+                </Field>
+                <Field label="Temperatura" hint="0 = preciso · 2 = creativo.">
+                  <Input inputMode="decimal" value={accountForm.aiTemperature} onChange={(event) => setAccountForm((current) => ({ ...current, aiTemperature: event.target.value }))} placeholder="0.3" />
+                </Field>
+                <Field label="Máximo de tokens" hint="Entre 50 y 2000.">
+                  <Input inputMode="numeric" value={accountForm.aiMaxTokens} onChange={(event) => setAccountForm((current) => ({ ...current, aiMaxTokens: event.target.value }))} placeholder="350" />
+                </Field>
+                <Field label="Idioma">
+                  <Input value={accountForm.aiLanguage} onChange={(event) => setAccountForm((current) => ({ ...current, aiLanguage: event.target.value }))} placeholder="es" />
+                </Field>
+                <Field label="Tono de marca">
+                  <Input value={accountForm.aiTone} onChange={(event) => setAccountForm((current) => ({ ...current, aiTone: event.target.value }))} placeholder="cercano, profesional, paisa…" />
+                </Field>
+              </div>
+              <Toggle checked={accountForm.clearAiApiKey} onChange={(value) => setAccountForm((current) => ({ ...current, clearAiApiKey: value }))} label="Eliminar la API key propia" description="Vuelve a usar la key del servidor si existe." />
+              <Field label="Instrucciones del asistente (system prompt)" hint="Personalidad, reglas y límites del bot.">
+                <Textarea value={accountForm.systemPrompt} onChange={(event) => setAccountForm((current) => ({ ...current, systemPrompt: event.target.value }))} rows={4} placeholder="Eres el asistente de…" />
               </Field>
-              <Field label="Instrucciones del asistente (system prompt)" hint="Define el tono y los límites del asistente.">
-                <Textarea value={accountForm.systemPrompt} onChange={(event) => setAccountForm((current) => ({ ...current, systemPrompt: event.target.value }))} rows={3} placeholder="Eres el asistente de…" />
+            </div>
+
+            <div className="mt-4 space-y-3 rounded-xl border border-line p-3.5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-emerald-600" />
+                <div>
+                  <p className="text-[12px] font-bold text-ink">Protección anti-bloqueo</p>
+                  <p className="text-[10px] text-muted">Reglas para cuidar la calidad del número de WhatsApp.</p>
+                </div>
+              </div>
+              <Toggle checked={accountForm.respect24HourWindow} onChange={(value) => setAccountForm((current) => ({ ...current, respect24HourWindow: value }))} label="Respetar la ventana de 24 horas" description="No envía mensajes libres fuera de la conversación del cliente." />
+              <Toggle checked={accountForm.aiFallbackToHuman} onChange={(value) => setAccountForm((current) => ({ ...current, aiFallbackToHuman: value }))} label="Transferir a humano si la IA falla" description="Evita dejar al cliente sin respuesta." />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Respuestas automáticas por hora" hint="0 = sin límite. Recomendado: 20–30.">
+                  <Input inputMode="numeric" value={accountForm.automatedRepliesPerHour} onChange={(event) => setAccountForm((current) => ({ ...current, automatedRepliesPerHour: event.target.value }))} placeholder="25" />
+                </Field>
+                <Field label="Palabras de opt-out" hint="Si el cliente las escribe, dejamos de enviar automáticos.">
+                  <Input value={accountForm.optOutKeywords} onChange={(event) => setAccountForm((current) => ({ ...current, optOutKeywords: event.target.value }))} placeholder="baja, stop, no molestar" />
+                </Field>
+              </div>
+              <Field label="Palabras para pasar a un asesor">
+                <Input value={accountForm.handoffKeywords} onChange={(event) => setAccountForm((current) => ({ ...current, handoffKeywords: event.target.value }))} placeholder="asesor, humano, agente" />
               </Field>
+              <Field label="Mensaje de confirmación de opt-out">
+                <Textarea value={accountForm.optOutMessage} onChange={(event) => setAccountForm((current) => ({ ...current, optOutMessage: event.target.value }))} rows={2} />
+              </Field>
+            </div>
             </div>
 
             <div className="mt-5 flex justify-end border-t border-line pt-4">
@@ -722,10 +853,49 @@ export function WhatsAppPage() {
             </div>
 
             <div className="card p-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-emerald-600" />
+                <p className="text-[12.5px] font-bold text-ink">Diagnóstico de la conexión</p>
+              </div>
+              <div className="mt-2.5 space-y-1.5 text-[10.5px]">
+                <div className="flex items-center justify-between"><span className="text-muted">Meta Cloud API</span><Badge tone={diagnostics?.metaConfigured ? 'green' : 'amber'}>{diagnostics?.metaConfigured ? 'Listo' : 'Pendiente'}</Badge></div>
+                <div className="flex items-center justify-between"><span className="text-muted">Firma del webhook</span><Badge tone={diagnostics?.signatureConfigured ? 'green' : 'amber'}>{diagnostics?.signatureConfigured ? 'Verificada' : 'Sin App Secret'}</Badge></div>
+                <div className="flex items-center justify-between"><span className="text-muted">IA</span><Badge tone={diagnostics?.aiConfigured ? 'violet' : 'gray'}>{diagnostics?.aiKeySource === 'tenant' ? 'Key del negocio' : diagnostics?.aiKeySource === 'server' ? 'Key del servidor' : 'Sin key'}</Badge></div>
+              </div>
+              {(diagnostics?.recommendations.length ?? 0) > 0 && (
+                <ul className="mt-2 space-y-1 rounded-lg bg-amber-50 p-2 text-[10px] text-amber-800">
+                  {diagnostics!.recommendations.map((recommendation) => <li key={recommendation}>• {recommendation}</li>)}
+                </ul>
+              )}
+            </div>
+
+            <div className="card p-4">
+              <div className="flex items-center gap-2">
+                <KeyRound className="size-4 text-brand-500" />
+                <p className="text-[12.5px] font-bold text-ink">Probar la IA</p>
+              </div>
+              <p className="mt-1 text-[10.5px] text-muted">Hace una llamada real al proveedor con la configuración guardada.</p>
+              <div className="mt-2.5 space-y-2">
+                <Input value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} placeholder="Ej. ¿Tienen envío a Medellín?" onKeyDown={(event) => event.key === 'Enter' && testAi.mutate()} />
+                <Button size="sm" variant="secondary" className="w-full" onClick={() => testAi.mutate()} loading={testAi.isPending}>
+                  <Sparkles className="size-3.5" /> Probar conexión
+                </Button>
+                {aiTest && (
+                  <div className={cn('rounded-lg border p-2 text-[10.5px]', aiTest.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700')}>
+                    <p className="font-semibold">{aiTest.ok ? `Respuesta · ${aiTest.model ?? 'modelo'}` : 'Error de IA'}</p>
+                    <p className="mt-1 whitespace-pre-line">{aiTest.reply || aiTest.error}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="card p-4">
               <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink"><Phone className="size-3.5 text-brand-500" /> Buenas prácticas</p>
               <ul className="mt-2 space-y-1.5 text-[10.5px] leading-relaxed text-muted">
                 <li>• Verifica tu número en Meta Business antes de activar la conexión.</li>
-                <li>• Mantén respuestas claras y ofrece siempre pasar a un asesor.</li>
+                <li>• Respeta la ventana de 24 h: los mensajes proactivos requieren plantilla aprobada.</li>
+                <li>• Nunca envíes mensajes masivos sin opt-in; el opt-out se respeta automáticamente.</li>
+                <li>• Configura el App Secret para firmar y validar cada webhook.</li>
                 <li>• Revisa la bandeja a diario: el handoff humano mejora la conversión.</li>
               </ul>
             </div>

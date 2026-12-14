@@ -1553,6 +1553,9 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Property<string>("ExternalId")
                         .HasColumnType("text");
 
+                    b.Property<string>("FailureReason")
+                        .HasColumnType("text");
+
                     b.Property<string>("Intent")
                         .HasColumnType("text");
 
@@ -1570,6 +1573,9 @@ namespace NexComerce.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("StatusUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -1598,10 +1604,34 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Property<string>("AccessToken")
                         .HasColumnType("text");
 
+                    b.Property<string>("AiApiKey")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AiBaseUrl")
+                        .HasColumnType("text");
+
                     b.Property<bool>("AiEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("AiFallbackToHuman")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiLanguage")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AiMaxTokens")
+                        .HasColumnType("integer");
+
                     b.Property<string>("AiModel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AiProvider")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("AiTemperature")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("AiTone")
                         .HasColumnType("text");
 
                     b.Property<string>("AppSecret")
@@ -1609,6 +1639,9 @@ namespace NexComerce.Infrastructure.Migrations
 
                     b.Property<bool>("AutoReplyEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("AutomatedRepliesPerHour")
+                        .HasColumnType("integer");
 
                     b.Property<string>("BusinessHoursText")
                         .HasColumnType("text");
@@ -1626,6 +1659,10 @@ namespace NexComerce.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("HandoffKeywords")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("HandoffMessage")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1636,6 +1673,14 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Property<string>("LocationText")
                         .HasColumnType("text");
 
+                    b.Property<string>("OptOutKeywords")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OptOutMessage")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("PaymentMethodsText")
                         .HasColumnType("text");
 
@@ -1643,6 +1688,9 @@ namespace NexComerce.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("ProductLookupEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Respect24HourWindow")
                         .HasColumnType("boolean");
 
                     b.Property<string>("ServicesText")
@@ -1693,11 +1741,20 @@ namespace NexComerce.Infrastructure.Migrations
                     b.Property<bool>("IsBlocked")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("LastInboundAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("LastMessageAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .HasColumnType("text");
+
+                    b.Property<string>("OptOutReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("OptedOutAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Phone")
                         .HasColumnType("text");

@@ -148,16 +148,27 @@ public record SaveExpenseRequest(string Category, string Description, decimal Am
 
 // ── WhatsApp ────────────────────────────────────────────────────────────────
 public record WhatsAppAccountDto(Guid Id, string? WabaId, string? PhoneNumberId, string? DisplayPhoneNumber,
-    bool HasToken, string VerifyToken, bool IsEnabled, bool AiEnabled, string? AiModel, string WelcomeMessage,
-    string FallbackMessage, string HandoffMessage, string? BusinessHoursText, string? LocationText,
-    string? PaymentMethodsText, string? ServicesText, string? SystemPrompt, bool AutoReplyEnabled,
-    bool ProductLookupEnabled, DateTime? ConnectedAt, bool AiKeyConfigured);
+    bool HasToken, bool HasAppSecret, string VerifyToken, bool IsEnabled, bool AiEnabled, string? AiModel,
+    string WelcomeMessage, string FallbackMessage, string HandoffMessage, string? BusinessHoursText,
+    string? LocationText, string? PaymentMethodsText, string? ServicesText, string? SystemPrompt,
+    bool AutoReplyEnabled, bool ProductLookupEnabled, DateTime? ConnectedAt, bool AiKeyConfigured,
+    string AiKeySource, bool HasTenantAiKey, string? AiProvider, string? AiBaseUrl, decimal AiTemperature,
+    int AiMaxTokens, string? AiLanguage, string? AiTone, bool AiFallbackToHuman, bool Respect24HourWindow,
+    int AutomatedRepliesPerHour, string OptOutKeywords, string HandoffKeywords, string OptOutMessage);
 
 public record SaveWhatsAppAccountRequest(string? WabaId, string? PhoneNumberId, string? DisplayPhoneNumber,
-    string? AccessToken, bool IsEnabled, bool AiEnabled, string? AiModel, string WelcomeMessage,
+    string? AccessToken, string? AppSecret, bool IsEnabled, bool AiEnabled, string? AiModel, string WelcomeMessage,
     string FallbackMessage, string HandoffMessage, string? BusinessHoursText, string? LocationText,
     string? PaymentMethodsText, string? ServicesText, string? SystemPrompt, bool AutoReplyEnabled,
-    bool ProductLookupEnabled);
+    bool ProductLookupEnabled, string? AiApiKey, bool ClearAiApiKey, string? AiProvider, string? AiBaseUrl,
+    decimal AiTemperature, int AiMaxTokens, string? AiLanguage, string? AiTone, bool AiFallbackToHuman,
+    bool Respect24HourWindow, int AutomatedRepliesPerHour, string? OptOutKeywords, string? HandoffKeywords,
+    string? OptOutMessage);
+
+public record TestAiRequest(string? Message);
+public record TestAiResultDto(bool Ok, string? Reply, string? Error, string KeySource, string? Model);
+public record WhatsAppDiagnosticsDto(bool MetaConfigured, bool SignatureConfigured, bool AiConfigured,
+    string AiKeySource, string? AiModel, string WebhookUrl, string GraphVersion, List<string> Recommendations);
 
 public record WhatsAppFaqDto(Guid Id, string Question, string Answer, string? Keywords, int Priority, bool IsActive);
 public record SaveFaqRequest(string Question, string Answer, string? Keywords, int Priority, bool IsActive = true);

@@ -439,6 +439,7 @@ export interface WhatsAppAccount {
   phoneNumberId?: string | null
   displayPhoneNumber?: string | null
   hasToken: boolean
+  hasAppSecret: boolean
   verifyToken: string
   isEnabled: boolean
   aiEnabled: boolean
@@ -455,6 +456,39 @@ export interface WhatsAppAccount {
   productLookupEnabled: boolean
   connectedAt?: string | null
   aiKeyConfigured: boolean
+  aiKeySource: string
+  hasTenantAiKey: boolean
+  aiProvider?: string | null
+  aiBaseUrl?: string | null
+  aiTemperature: number
+  aiMaxTokens: number
+  aiLanguage?: string | null
+  aiTone?: string | null
+  aiFallbackToHuman: boolean
+  respect24HourWindow: boolean
+  automatedRepliesPerHour: number
+  optOutKeywords: string
+  handoffKeywords: string
+  optOutMessage: string
+}
+
+export interface WhatsAppDiagnostics {
+  metaConfigured: boolean
+  signatureConfigured: boolean
+  aiConfigured: boolean
+  aiKeySource: string
+  aiModel?: string | null
+  webhookUrl: string
+  graphVersion: string
+  recommendations: string[]
+}
+
+export interface TestAiResult {
+  ok: boolean
+  reply?: string | null
+  error?: string | null
+  keySource: string
+  model?: string | null
 }
 
 export interface FAQ {

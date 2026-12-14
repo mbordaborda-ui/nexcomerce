@@ -74,13 +74,24 @@ public sealed class WhatsAppSender(HttpClient http, SecretProtector protector, W
             return new SendResult(false, true, null, null);
         }
 
+        // Meta expects a wa_id made only of digits (no +, spaces or dashes).
+        var recipient = new string((to ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (string.IsNullOrWhiteSpace(recipient))
+            return new SendResult(false, false, null, "Número de destino inválido.");
+
+        // Cloud API text messages are limited to 4096 characters.
+        var text = (body ?? string.Empty).Trim();
+        if (text.Length == 0)
+            return new SendResult(false, false, null, "El mensaje está vacío.");
+        if (text.Length > 4096) text = text[..4096];
+
         var payload = new
         {
             messaging_product = "whatsapp",
             recipient_type = "individual",
-            to,
+            to = recipient,
             type = "text",
-            text = new { preview_url = false, body }
+            text = new { preview_url = false, body = text }
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.GraphBaseUrl}/{account.PhoneNumberId}/messages")
@@ -113,10 +124,10 @@ public record BotProduct(Guid Id, string Name, decimal Price, int Stock, string?
 public record BotReply(string Reply, string Intent, bool Handoff, IReadOnlyList<BotProduct> Products);
 
 /// <summary>
-/// Deterministic business assistant: FAQs, catalog/price/stock lookup and business info.
-/// If an OpenAI-compatible key is configured it is used as an extra fallback for free-form questions.
+/// Personalized business assistant. It replies from FAQs and the catalog, and can delegate
+/// free-form answers to the tenant's own AI provider (OpenAI-compatible) when configured.
 /// </summary>
-public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai)
+public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtector protector)
 {
     private static readonly string[] StopWords =
     [
@@ -126,7 +137,13 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai)
         "producto","productos","cuesta","sale","venden","vende","tienen?","the","a","es","son","como","cómo","donde","dónde"
     ];
 
-    private static string Normalize(string value)
+    private static readonly string[] DefaultHandoffKeywords =
+        ["asesor","humano","persona real","agente","vendedor","hablar con alguien","atencion al cliente","atencion humana"];
+
+    private static readonly string[] DefaultOptOutKeywords =
+        ["baja","stop","no molestar","cancelar","no escribir","no gracias"];
+
+    public static string Normalize(string value)
     {
         var normalized = value.Trim().ToLowerInvariant()
             .Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u")
@@ -137,17 +154,35 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai)
         return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
+    private static bool MatchesConfigured(string normalized, string? configured, IEnumerable<string> defaults)
+    {
+        var keywords = (configured ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(Normalize)
+            .Where(k => k.Length > 1)
+            .ToList();
+        if (keywords.Count == 0) keywords = defaults.Select(Normalize).ToList();
+        return keywords.Any(k => normalized.Contains(k, StringComparison.Ordinal));
+    }
+
+    public static bool IsOptOut(string normalized, WhatsAppAccount account) =>
+        MatchesConfigured(normalized, account.OptOutKeywords, DefaultOptOutKeywords);
+
+    public static bool IsHandoff(string normalized, WhatsAppAccount account) =>
+        MatchesConfigured(normalized, account.HandoffKeywords, DefaultHandoffKeywords);
+
     private static string Money(Tenant tenant, decimal value) =>
         $"{tenant.CurrencySymbol}{value.ToString("N2", CultureInfo.InvariantCulture)}";
 
     public async Task<BotReply> HandleAsync(WhatsAppAccount account, Tenant tenant, string text, Guid? conversationId = null, CancellationToken ct = default)
     {
-        var normalized = Normalize(text);
+        var normalized = Normalize(text ?? string.Empty);
 
-        if (ContainsAny(normalized, ["asesor", "humano", "persona real", "agente", "vendedor", "hablar con alguien", "atencion al cliente", "atencion humana"]))
+        if (IsHandoff(normalized, account))
             return new BotReply(account.HandoffMessage, "handoff", true, []);
 
-        if (ContainsAny(normalized, ["precio", "precios", "cuanto", "cuesta", "vale", "disponible", "disponibilidad", "tienen", "tienes", "busco", "quiero", "comprar", "catalogo", "producto", "audifonos", "camiseta", "zapatos", "vestido", "jean", "smarwatch", "reloj"]))
+        if (account.ProductLookupEnabled &&
+            ContainsAny(normalized, ["precio", "precios", "cuanto", "cuesta", "vale", "disponible", "disponibilidad", "tienen", "tienes", "busco", "quiero", "comprar", "catalogo", "producto", "audifonos", "camiseta", "zapatos", "vestido", "jean", "smarwatch", "reloj"]))
         {
             var products = await FindProductsAsync(normalized, ct);
             if (products.Count > 0)
@@ -177,26 +212,54 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai)
 
         if (account.AiEnabled)
         {
-            var context = await BuildAiContextAsync(tenant, faqs, ct);
-            var historyQuery = db.Messages.IgnoreQueryFilters()
-                .Where(m => m.TenantId == tenant.Id && (conversationId == null || m.ConversationId == conversationId));
-            var history = await historyQuery
-                .OrderByDescending(m => m.CreatedAt)
-                .Take(8)
-                .OrderBy(m => m.CreatedAt)
-                .Select(m => new { m.Direction, m.Body })
-                .ToListAsync(ct);
+            var credentials = ai.Resolve(account, protector);
+            if (!string.IsNullOrWhiteSpace(credentials.ApiKey))
+            {
+                var context = await BuildAiContextAsync(account, tenant, faqs, ct);
+                var historyQuery = db.Messages.IgnoreQueryFilters()
+                    .Where(m => m.TenantId == tenant.Id && (conversationId == null || m.ConversationId == conversationId));
+                var history = await historyQuery
+                    .OrderByDescending(m => m.CreatedAt)
+                    .Take(8)
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => new { m.Direction, m.Body })
+                    .ToListAsync(ct);
 
-            var system = string.IsNullOrWhiteSpace(account.SystemPrompt)
-                ? $"Eres el asistente virtual de {tenant.Name}. Responde en español, breve y amable. Nunca inventes precios, stock ni políticas."
-                : account.SystemPrompt;
+                var system = BuildSystemPrompt(account, tenant);
+                var result = await ai.CompleteAsync(system, context,
+                    history.Select(h => (h.Direction == MessageDirection.Inbound ? "user" : "assistant", h.Body)).ToList(),
+                    credentials, ct);
 
-            var aiReply = await ai.CompleteAsync(system, context, history.Select(h => (h.Direction == MessageDirection.Inbound ? "user" : "assistant", h.Body)).ToList(), account.AiModel, ct);
-            if (!string.IsNullOrWhiteSpace(aiReply))
-                return new BotReply(aiReply.Trim(), "ai", false, []);
+                if (result.Ok && !string.IsNullOrWhiteSpace(result.Reply))
+                    return new BotReply(Truncate(result.Reply.Trim(), 3000), "ai", false, []);
+
+                // The provider failed: hand off to a human when the business allows it.
+                if (account.AiFallbackToHuman)
+                    return new BotReply(account.FallbackMessage, "fallback", true, []);
+            }
         }
 
         return new BotReply(account.FallbackMessage, "fallback", false, []);
+    }
+
+    public static string BuildSystemPrompt(WhatsAppAccount account, Tenant tenant)
+    {
+        var language = string.IsNullOrWhiteSpace(account.AiLanguage) ? "español" : account.AiLanguage!;
+        var tone = string.IsNullOrWhiteSpace(account.AiTone) ? "cercano, claro y profesional" : account.AiTone!;
+        var basePrompt = string.IsNullOrWhiteSpace(account.SystemPrompt)
+            ? $"Eres el asistente virtual de {tenant.Name}. Responde en {language}, de forma breve y amable, con un tono {tone}."
+            : account.SystemPrompt!;
+
+        return basePrompt + $"""
+
+            REGLAS OBLIGATORIAS:
+            - Responde en {language} y en mensajes cortos (máximo 4 líneas).
+            - Usa únicamente la información del CONTEXTO ACTUAL DEL NEGOCIO.
+            - Nunca inventes precios, stock, horarios, envíos ni políticas.
+            - Si no tienes el dato, dilo y ofrece pasar con un asesor humano.
+            - No pidas datos sensibles ni prometas descuentos que no estén en el contexto.
+            - Mantén un tono {tone}.
+            """;
     }
 
     private async Task<List<BotProduct>> FindProductsAsync(string normalized, CancellationToken ct)
@@ -251,62 +314,112 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai)
         return "Claro, esto es lo que tenemos:\n" + string.Join('\n', lines) + "\n\n¿Cuál te interesa? Puedo ayudarte a reservarlo 😊";
     }
 
-    private async Task<string> BuildAiContextAsync(Tenant tenant, List<WhatsAppFaq> faqs, CancellationToken ct)
+    private async Task<string> BuildAiContextAsync(WhatsAppAccount account, Tenant tenant, List<WhatsAppFaq> faqs, CancellationToken ct)
     {
-        var products = await db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).Take(40).ToListAsync(ct);
         var sb = new StringBuilder();
         sb.AppendLine($"NEGOCIO: {tenant.Name}. {tenant.Description}");
-        sb.AppendLine($"Moneda: {tenant.Currency} ({tenant.CurrencySymbol}). Impuesto: {tenant.TaxName} {tenant.TaxRate}%.");
-        sb.AppendLine($"Dirección: {tenant.Address}, {tenant.City}. Teléfono: {tenant.Phone}.");
-        sb.AppendLine($"Horario: {tenant.BusinessHours}");
-        sb.AppendLine($"Medios de pago: {tenant.PaymentMethods}");
-        sb.AppendLine("CATÁLOGO (nombre | precio | stock):");
-        foreach (var p in products)
-            sb.AppendLine($"- {p.Name} | {Money(tenant, p.Price)} | {(p.TrackStock ? p.Stock.ToString() : "servicio")}");
-        sb.AppendLine("PREGUNTAS FRECUENTES:");
-        foreach (var f in faqs)
-            sb.AppendLine($"- {f.Question}: {f.Answer}");
+        sb.AppendLine($"Tipo: {tenant.BusinessType}. Moneda: {tenant.Currency} ({tenant.CurrencySymbol}). Impuesto: {tenant.TaxName} {tenant.TaxRate}%.");
+        sb.AppendLine($"Dirección: {tenant.Address}, {tenant.City}. Teléfono: {tenant.Phone}. Web: {tenant.Website} Instagram: {tenant.Instagram}.");
+        sb.AppendLine($"Horario: {account.BusinessHoursText ?? tenant.BusinessHours}");
+        sb.AppendLine($"Medios de pago: {account.PaymentMethodsText ?? tenant.PaymentMethods}");
+        if (!string.IsNullOrWhiteSpace(account.ServicesText)) sb.AppendLine($"Servicios: {account.ServicesText}");
+        if (!string.IsNullOrWhiteSpace(account.LocationText)) sb.AppendLine($"Ubicación: {account.LocationText}");
+
+        if (account.ProductLookupEnabled)
+        {
+            var products = await db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).Take(40).ToListAsync(ct);
+            sb.AppendLine("CATÁLOGO (nombre | precio | stock):");
+            foreach (var p in products)
+                sb.AppendLine($"- {p.Name} | {Money(tenant, p.Price)} | {(p.TrackStock ? p.Stock.ToString() : "servicio")}");
+        }
+
+        if (faqs.Count > 0)
+        {
+            sb.AppendLine("PREGUNTAS FRECUENTES:");
+            foreach (var f in faqs.Take(30))
+                sb.AppendLine($"- {f.Question}: {f.Answer}");
+        }
+
         return sb.ToString();
     }
+
+    private static string Truncate(string value, int max) =>
+        value.Length <= max ? value : value[..max];
 
     private static bool ContainsAny(string source, IEnumerable<string> keywords) =>
         keywords.Any(k => source.Contains(k, StringComparison.Ordinal));
 }
 
-/// <summary>OpenAI-compatible chat client. Silently disabled when no API key is configured.</summary>
+public sealed record AiCredentials(string? ApiKey, string BaseUrl, string Model, decimal Temperature, int MaxTokens);
+
+public sealed record AiCompletionResult(bool Ok, string? Reply, string? Error);
+
+/// <summary>OpenAI-compatible chat client. Each tenant can use its own key, base URL and model.</summary>
 public sealed class AiChatClient(HttpClient http, WhatsAppOptions options)
 {
-    public async Task<string?> CompleteAsync(string system, string context, List<(string Role, string Content)> messages, string? model, CancellationToken ct = default)
+    public AiCredentials Resolve(WhatsAppAccount account, SecretProtector protector)
     {
-        if (string.IsNullOrWhiteSpace(options.AiApiKey)) return null;
+        var tenantKey = protector.Unprotect(account.AiApiKey);
+        var key = string.IsNullOrWhiteSpace(tenantKey) ? options.AiApiKey : tenantKey;
+        var baseUrl = string.IsNullOrWhiteSpace(account.AiBaseUrl) ? options.AiBaseUrl : account.AiBaseUrl!;
+        return new AiCredentials(
+            string.IsNullOrWhiteSpace(key) ? null : key.Trim(),
+            baseUrl.TrimEnd('/'),
+            string.IsNullOrWhiteSpace(account.AiModel) ? options.AiModel : account.AiModel!,
+            account.AiTemperature,
+            account.AiMaxTokens);
+    }
+
+    public string KeySource(WhatsAppAccount account, SecretProtector protector)
+    {
+        if (!string.IsNullOrWhiteSpace(protector.Unprotect(account.AiApiKey))) return "tenant";
+        return string.IsNullOrWhiteSpace(options.AiApiKey) ? "none" : "server";
+    }
+
+    public async Task<AiCompletionResult> CompleteAsync(string system, string context,
+        IReadOnlyList<(string Role, string Content)> messages, AiCredentials credentials, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(credentials.ApiKey))
+            return new AiCompletionResult(false, null, "No hay una API key de IA configurada.");
+
+        var payloadMessages = new List<object>
+        {
+            new { role = "system", content = system + "\n\nCONTEXTO ACTUAL DEL NEGOCIO:\n" + context }
+        };
+        payloadMessages.AddRange(messages.Select(m => new { role = m.Role, content = m.Content }));
 
         var payload = new
         {
-            model = string.IsNullOrWhiteSpace(model) ? options.AiModel : model,
-            temperature = 0.3,
-            max_tokens = 350,
-            messages = new[]
-            {
-                new { role = "system", content = system + "\n\nCONTEXTO ACTUAL DEL NEGOCIO:\n" + context }
-            }.Concat(messages.Select(m => new { role = m.Role, content = m.Content })).ToArray()
+            model = credentials.Model,
+            temperature = (double)Math.Clamp(credentials.Temperature, 0m, 2m),
+            max_tokens = Math.Clamp(credentials.MaxTokens, 50, 2000),
+            messages = payloadMessages
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.AiBaseUrl}/chat/completions")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{credentials.BaseUrl}/chat/completions")
         {
             Content = JsonContent.Create(payload)
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.AiApiKey);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credentials.ApiKey);
 
         try
         {
             var response = await http.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            return doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
+            var json = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                return new AiCompletionResult(false, null, $"Proveedor IA {(int)response.StatusCode}: {Truncate(json, 300)}");
+
+            using var doc = JsonDocument.Parse(json);
+            var content = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
+            return string.IsNullOrWhiteSpace(content)
+                ? new AiCompletionResult(false, null, "El proveedor de IA devolvió una respuesta vacía.")
+                : new AiCompletionResult(true, content, null);
         }
-        catch
+        catch (Exception ex)
         {
-            return null;
+            return new AiCompletionResult(false, null, ex.Message);
         }
     }
+
+    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 }
