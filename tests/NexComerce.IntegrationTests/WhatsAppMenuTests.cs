@@ -37,7 +37,7 @@ public sealed class WhatsAppMenuTests
         var text = reply.RootElement.GetProperty("reply").GetString() ?? string.Empty;
         Assert.Contains("Platos fuertes", text);
         Assert.Contains("Bandeja paisa", text);
-        Assert.Contains("28,000.00", text);
+        Assert.Contains("28.000", text);
         Assert.DoesNotContain("Sopa del día", text);
 
         // Another tenant never sees this menu.

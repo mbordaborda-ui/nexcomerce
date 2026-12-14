@@ -2,7 +2,12 @@ const locale = 'es-CO'
 
 export function money(value: number | null | undefined, symbol = '$'): string {
   const n = Number(value ?? 0)
-  return `${symbol}${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`
+  // Colombian pesos (and other whole-unit amounts) read better without ",00".
+  const hasCents = Math.abs(n % 1) > 0.000001
+  return `${symbol}${new Intl.NumberFormat(locale, {
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  }).format(n)}`
 }
 
 export function moneyShort(value: number | null | undefined, symbol = '$'): string {

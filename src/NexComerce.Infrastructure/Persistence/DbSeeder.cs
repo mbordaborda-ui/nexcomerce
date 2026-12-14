@@ -33,7 +33,7 @@ public static class DbSeeder
             Address = "Calle 85 # 12-34, Bogotá",
             City = "Bogotá",
             Country = "Colombia",
-            Currency = "USD",
+            Currency = "COP",
             CurrencySymbol = "$",
             Locale = "es-CO",
             TimeZone = "America/Bogota",
@@ -135,28 +135,28 @@ public static class DbSeeder
 
         var products = new List<Product>
         {
-            P("Camiseta Oversize Essential", "ROP-001", categories[0].Id, 39.90m, 16m, 42, 10, "Empire Basics", "Camiseta de algodón orgánico 100%, corte oversize unisex.", "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80"),
-            P("Jean Slim Fit Denim", "ROP-002", categories[0].Id, 79.90m, 34m, 18, 8, "Empire Denim", "Jean de denim elástico con corte slim y acabado oscuro.", "https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&q=80"),
-            P("Vestido Lino Aurora", "ROP-003", categories[0].Id, 94.50m, 41m, 7, 8, "Aurora", "Vestido en lino fresco con caída fluida, ideal para clima cálido.", "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600&q=80"),
-            P("Chaqueta Bomber Urban", "ROP-004", categories[0].Id, 129.00m, 58m, 11, 6, "Empire", "Chaqueta bomber water-repellent con forro térmico.", "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&q=80"),
-            P("Blusa Satin Cloud", "ROP-005", categories[0].Id, 54.90m, 22m, 23, 10, "Aurora", "Blusa satinada con mangas largas y detalle de botones.", "https://images.unsplash.com/photo-1564257577030-2d2d1e6e6a8f?w=600&q=80"),
-            P("Audífonos Bluetooth Pulse Pro", "TEC-001", categories[1].Id, 89.90m, 42m, 25, 8, "Pulse", "Cancelación activa de ruido, 32 h de batería y estuche de carga.", "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80"),
-            P("Smartwatch Nova S2", "TEC-002", categories[1].Id, 149.00m, 71m, 9, 6, "Nova", "Pantalla AMOLED, GPS, monitor de sueño y 7 días de autonomía.", "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80"),
-            P("Teclado Mecánico K68", "TEC-003", categories[1].Id, 69.50m, 30m, 4, 5, "KeyOne", "Teclado 65% hot-swap con switches lineales y RGB.", "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80"),
-            P("Parlante Mini Boom", "TEC-004", categories[1].Id, 49.90m, 19m, 31, 10, "Pulse", "Parlante portátil IPX7 con 12 h de reproducción.", "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=600&q=80"),
-            P("Cargador GaN 65W", "TEC-005", categories[1].Id, 34.90m, 12m, 0, 8, "Volt", "Cargador compacto de 3 puertos para laptop, tablet y celular.", "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=600&q=80"),
-            P("Sérum Vitamina C Glow", "BEL-001", categories[2].Id, 28.50m, 9m, 36, 12, "Lumière", "Sérum facial antioxidante con 12% de vitamina C pura.", "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80"),
-            P("Labial Matte Velvet", "BEL-002", categories[2].Id, 18.90m, 5m, 58, 15, "Lumière", "Labial de larga duración con acabado terciopelo.", "https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=600&q=80"),
-            P("Crema Hidratante Hydra", "BEL-003", categories[2].Id, 32.00m, 11m, 12, 10, "Dermé", "Hidratación profunda 48 h con ácido hialurónico.", "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&q=80"),
-            P("Perfume Amber Nuit 50ml", "BEL-004", categories[2].Id, 78.00m, 29m, 6, 5, "Maison Nuit", "Fragancia ámbar amaderada de larga fijación.", "https://images.unsplash.com/photo-1541643600914-78b084683601?w=600&q=80"),
-            P("Sneakers Court Classic", "CAL-001", categories[3].Id, 89.00m, 38m, 20, 8, "Empire", "Sneakers de cuero vegano con suela de goma reciclada.", "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&q=80"),
-            P("Botines Chelsea Norte", "CAL-002", categories[3].Id, 119.00m, 52m, 3, 6, "Norte", "Botines de cuero con elástico lateral y suela track.", "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=600&q=80"),
-            P("Gafas de Sol Wave", "ACC-001", categories[4].Id, 45.00m, 14m, 27, 10, "Wave", "Gafas polarizadas con protección UV400.", "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&q=80"),
-            P("Bolso Tote Lona", "ACC-002", categories[4].Id, 42.00m, 15m, 16, 8, "Empire", "Bolso tote de lona resistente con bolsillo interno.", "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80"),
-            P("Reloj Minimal Steel", "ACC-003", categories[4].Id, 135.00m, 61m, 5, 5, "Nova", "Reloj de acero inoxidable con movimiento japonés.", "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=600&q=80"),
-            P("Gorra Logo Bordado", "ACC-004", categories[4].Id, 24.90m, 8m, 44, 12, "Empire", "Gorra de algodón con logo bordado y cierre ajustable.", "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&q=80"),
-            new() { TenantId = tenantId, Name = "Personal Shopper", Sku = "SRV-001", CategoryId = categories[5].Id, Type = ProductType.Service, Price = 60.00m, Cost = 20m, TrackStock = false, Description = "Asesoría de imagen y compras personalizadas de 60 minutos.", Unit = "sesión", ImageUrl = "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&q=80" },
-            new() { TenantId = tenantId, Name = "Ajuste de prendas", Sku = "SRV-002", CategoryId = categories[5].Id, Type = ProductType.Service, Price = 15.00m, Cost = 4m, TrackStock = false, Description = "Ajuste y arreglo de prendas a la medida.", Unit = "prenda", ImageUrl = "https://images.unsplash.com/photo-1528570211721-25b8b5b3b1e8?w=600&q=80" }
+            P("Camiseta Oversize Essential", "ROP-001", categories[0].Id, 79900m, 34000m, 42, 10, "Empire Basics", "Camiseta de algodón orgánico 100%, corte oversize unisex.", "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80"),
+            P("Jean Slim Fit Denim", "ROP-002", categories[0].Id, 159900m, 68000m, 18, 8, "Empire Denim", "Jean de denim elástico con corte slim y acabado oscuro.", "https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&q=80"),
+            P("Vestido Lino Aurora", "ROP-003", categories[0].Id, 189900m, 82000m, 7, 8, "Aurora", "Vestido en lino fresco con caída fluida, ideal para clima cálido.", "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600&q=80"),
+            P("Chaqueta Bomber Urban", "ROP-004", categories[0].Id, 259900m, 116000m, 11, 6, "Empire", "Chaqueta bomber water-repellent con forro térmico.", "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&q=80"),
+            P("Blusa Satin Cloud", "ROP-005", categories[0].Id, 109900m, 44000m, 23, 10, "Aurora", "Blusa satinada con mangas largas y detalle de botones.", "https://images.unsplash.com/photo-1564257577030-2d2d1e6e6a8f?w=600&q=80"),
+            P("Audífonos Bluetooth Pulse Pro", "TEC-001", categories[1].Id, 179900m, 84000m, 25, 8, "Pulse", "Cancelación activa de ruido, 32 h de batería y estuche de carga.", "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80"),
+            P("Smartwatch Nova S2", "TEC-002", categories[1].Id, 299900m, 142000m, 9, 6, "Nova", "Pantalla AMOLED, GPS, monitor de sueño y 7 días de autonomía.", "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80"),
+            P("Teclado Mecánico K68", "TEC-003", categories[1].Id, 139900m, 60000m, 4, 5, "KeyOne", "Teclado 65% hot-swap con switches lineales y RGB.", "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80"),
+            P("Parlante Mini Boom", "TEC-004", categories[1].Id, 99900m, 38000m, 31, 10, "Pulse", "Parlante portátil IPX7 con 12 h de reproducción.", "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=600&q=80"),
+            P("Cargador GaN 65W", "TEC-005", categories[1].Id, 69900m, 24000m, 0, 8, "Volt", "Cargador compacto de 3 puertos para laptop, tablet y celular.", "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=600&q=80"),
+            P("Sérum Vitamina C Glow", "BEL-001", categories[2].Id, 56900m, 18000m, 36, 12, "Lumière", "Sérum facial antioxidante con 12% de vitamina C pura.", "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80"),
+            P("Labial Matte Velvet", "BEL-002", categories[2].Id, 37900m, 10000m, 58, 15, "Lumière", "Labial de larga duración con acabado terciopelo.", "https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=600&q=80"),
+            P("Crema Hidratante Hydra", "BEL-003", categories[2].Id, 64000m, 22000m, 12, 10, "Dermé", "Hidratación profunda 48 h con ácido hialurónico.", "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&q=80"),
+            P("Perfume Amber Nuit 50ml", "BEL-004", categories[2].Id, 156000m, 58000m, 6, 5, "Maison Nuit", "Fragancia ámbar amaderada de larga fijación.", "https://images.unsplash.com/photo-1541643600914-78b084683601?w=600&q=80"),
+            P("Sneakers Court Classic", "CAL-001", categories[3].Id, 179000m, 76000m, 20, 8, "Empire", "Sneakers de cuero vegano con suela de goma reciclada.", "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&q=80"),
+            P("Botines Chelsea Norte", "CAL-002", categories[3].Id, 239000m, 104000m, 3, 6, "Norte", "Botines de cuero con elástico lateral y suela track.", "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=600&q=80"),
+            P("Gafas de Sol Wave", "ACC-001", categories[4].Id, 90000m, 28000m, 27, 10, "Wave", "Gafas polarizadas con protección UV400.", "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&q=80"),
+            P("Bolso Tote Lona", "ACC-002", categories[4].Id, 84000m, 30000m, 16, 8, "Empire", "Bolso tote de lona resistente con bolsillo interno.", "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80"),
+            P("Reloj Minimal Steel", "ACC-003", categories[4].Id, 270000m, 122000m, 5, 5, "Nova", "Reloj de acero inoxidable con movimiento japonés.", "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=600&q=80"),
+            P("Gorra Logo Bordado", "ACC-004", categories[4].Id, 49900m, 16000m, 44, 12, "Empire", "Gorra de algodón con logo bordado y cierre ajustable.", "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&q=80"),
+            new() { TenantId = tenantId, Name = "Personal Shopper", Sku = "SRV-001", CategoryId = categories[5].Id, Type = ProductType.Service, Price = 120000m, Cost = 40000m, TrackStock = false, Description = "Asesoría de imagen y compras personalizadas de 60 minutos.", Unit = "sesión", ImageUrl = "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&q=80" },
+            new() { TenantId = tenantId, Name = "Ajuste de prendas", Sku = "SRV-002", CategoryId = categories[5].Id, Type = ProductType.Service, Price = 30000m, Cost = 8000m, TrackStock = false, Description = "Ajuste y arreglo de prendas a la medida.", Unit = "prenda", ImageUrl = "https://images.unsplash.com/photo-1528570211721-25b8b5b3b1e8?w=600&q=80" }
         };
         db.Products.AddRange(products);
 
@@ -213,16 +213,16 @@ public static class DbSeeder
 
         var expenseSeed = new (string Cat, string Desc, decimal Amount, int DaysAgo, PaymentMethod Pay)[]
         {
-            ("Arriendo", "Arriendo local sede principal", 2400m, 25, PaymentMethod.Transfer),
-            ("Nómina", "Pago de nómina quincenal", 3800m, 20, PaymentMethod.Transfer),
-            ("Marketing", "Pauta en redes sociales", 450m, 15, PaymentMethod.Card),
-            ("Servicios", "Energía y agua", 280m, 12, PaymentMethod.Transfer),
-            ("Logística", "Envíos y mensajería", 320m, 9, PaymentMethod.Cash),
-            ("Insumos", "Empaques y bolsas", 180m, 7, PaymentMethod.Cash),
-            ("Software", "Herramientas y suscripciones", 95m, 5, PaymentMethod.Card),
-            ("Marketing", "Influencer colaboración", 600m, 3, PaymentMethod.Transfer),
-            ("Mantenimiento", "Mantenimiento de vitrinas", 140m, 2, PaymentMethod.Cash),
-            ("Arriendo", "Arriendo bodega", 900m, 1, PaymentMethod.Transfer)
+            ("Arriendo", "Arriendo local sede principal", 4800000m, 25, PaymentMethod.Transfer),
+            ("Nómina", "Pago de nómina quincenal", 7600000m, 20, PaymentMethod.Transfer),
+            ("Marketing", "Pauta en redes sociales", 900000m, 15, PaymentMethod.Card),
+            ("Servicios", "Energía y agua", 560000m, 12, PaymentMethod.Transfer),
+            ("Logística", "Envíos y mensajería", 640000m, 9, PaymentMethod.Cash),
+            ("Insumos", "Empaques y bolsas", 360000m, 7, PaymentMethod.Cash),
+            ("Software", "Herramientas y suscripciones", 190000m, 5, PaymentMethod.Card),
+            ("Marketing", "Influencer colaboración", 1200000m, 3, PaymentMethod.Transfer),
+            ("Mantenimiento", "Mantenimiento de vitrinas", 280000m, 2, PaymentMethod.Cash),
+            ("Arriendo", "Arriendo bodega", 1800000m, 1, PaymentMethod.Transfer)
         };
         foreach (var (cat, desc, amount, days, pay) in expenseSeed)
         {
@@ -340,7 +340,7 @@ public static class DbSeeder
 
         var faqs = new List<WhatsAppFaq>
         {
-            new() { TenantId = tenantId, Question = "¿Hacen envíos?", Answer = "¡Sí! Hacemos envíos a todo el país. En Bogotá la entrega tarda 1–2 días hábiles y a nivel nacional 3–5 días. El envío es gratis en compras superiores a $80.", Keywords = "envio,envío,domicilio,despacho,entrega,llega", Priority = 10 },
+            new() { TenantId = tenantId, Question = "¿Hacen envíos?", Answer = "¡Sí! Hacemos envíos a todo el país. En Bogotá la entrega tarda 1–2 días hábiles y a nivel nacional 3–5 días. El envío es gratis en compras superiores a $150.000.", Keywords = "envio,envío,domicilio,despacho,entrega,llega", Priority = 10 },
             new() { TenantId = tenantId, Question = "¿Cuál es la política de cambios y devoluciones?", Answer = "Puedes cambiar talla o color dentro de los 30 días con la prenda sin uso y la etiqueta original. Los cambios de talla son gratis en tienda.", Keywords = "cambio,devolucion,devolución,garantia,garantía,talla", Priority = 9 },
             new() { TenantId = tenantId, Question = "¿Tienen descuentos?", Answer = "Tenemos 10% de descuento en tu primera compra con el código BIENVENIDA y promociones semanales para clientes del club Empire.", Keywords = "descuento,promo,promoción,oferta,cupon,cupón", Priority = 6 },
             new() { TenantId = tenantId, Question = "¿Cómo hago un pedido?", Answer = "Puedes pedir por este chat: cuéntame qué producto te gusta y tu talla, y te genero el pedido con envío o recogida en tienda.", Keywords = "pedido,comprar,orden,reservar", Priority = 8 },
@@ -359,11 +359,11 @@ public static class DbSeeder
 
         var waMessages = new Dictionary<string, (string In, string Out, string Intent)>
         {
-            ["+57 311 234 5678"] = ("Hola, ¿tienen la camiseta oversize en talla M?", "¡Hola! 👋 Sí, la Camiseta Oversize Essential está disponible en talla M por $39.90. ¿Te la reservo? 💜", "product"),
-            ["+57 312 876 5432"] = ("Me interesa el smartwatch Nova S2, ¿tienen disponible?", "Sí, el Smartwatch Nova S2 está disponible por $149.00. ¿Quieres que un asesor te ayude con la compra?", "product"),
-            ["+57 315 555 0102"] = ("¿Cuánto demora el envío a mi casa?", "En Bogotá la entrega tarda 1–2 días hábiles y es gratis en compras superiores a $80. 🚚", "faq"),
+            ["+57 311 234 5678"] = ("Hola, ¿tienen la camiseta oversize en talla M?", "¡Hola! 👋 Sí, la Camiseta Oversize Essential está disponible en talla M por $79.900. ¿Te la reservo? 💜", "product"),
+            ["+57 312 876 5432"] = ("Me interesa el smartwatch Nova S2, ¿tienen disponible?", "Sí, el Smartwatch Nova S2 está disponible por $299.900. ¿Quieres que un asesor te ayude con la compra?", "product"),
+            ["+57 315 555 0102"] = ("¿Cuánto demora el envío a mi casa?", "En Bogotá la entrega tarda 1–2 días hábiles y es gratis en compras superiores a $150.000. 🚚", "faq"),
             ["+57 316 444 8899"] = ("¿Cuál es el horario de atención?", "Atendemos de lunes a sábado de 9:00 a.m. a 7:00 p.m. y domingos de 10:00 a.m. a 4:00 p.m. 🕘", "hours"),
-            ["+57 318 222 1100"] = ("Hola, quiero saber el precio de los audífonos Bluetooth", "Los Audífonos Bluetooth Pulse Pro cuestan $89.90 y tienen 25 unidades disponibles. 🎧", "product")
+            ["+57 318 222 1100"] = ("Hola, quiero saber el precio de los audífonos Bluetooth", "Los Audífonos Bluetooth Pulse Pro cuestan $179.900 y tienen 25 unidades disponibles. 🎧", "product")
         };
 
         foreach (var (name, phone, status, last, hoursAgo, unread) in conversationsSeed)
@@ -407,20 +407,20 @@ public static class DbSeeder
             UserName = cashier.FullName,
             OpenedAt = now.AddDays(-1).Date.AddHours(8),
             ClosedAt = now.AddDays(-1).Date.AddHours(19),
-            OpeningAmount = 150m,
-            SalesAmount = 1420m,
-            IncomeAmount = 60m,
-            ExpenseAmount = 95m,
-            ExpectedAmount = 1535m,
-            CountedAmount = 1520m,
-            Difference = -15m,
+            OpeningAmount = 150000m,
+            SalesAmount = 2840000m,
+            IncomeAmount = 120000m,
+            ExpenseAmount = 190000m,
+            ExpectedAmount = 3070000m,
+            CountedAmount = 3040000m,
+            Difference = -30000m,
             Status = CashSessionStatus.Closed,
-            Notes = "Cierre con faltante de $15. Se revisó con el equipo."
+            Notes = "Cierre con faltante de $30.000. Se revisó con el equipo."
         };
-        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Opening, Concept = "Apertura de caja", Amount = 150m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.OpenedAt, Date = yesterdaySession.OpenedAt });
-        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Sale, Concept = "Ventas en efectivo del día", Amount = 1420m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-2), Date = yesterdaySession.ClosedAt!.Value.AddHours(-2) });
-        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Income, Concept = "Cobro de cuenta pendiente", Amount = 60m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-3), Date = yesterdaySession.ClosedAt!.Value.AddHours(-3) });
-        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Expense, Concept = "Domicilio y mensajería", Amount = 95m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-1), Date = yesterdaySession.ClosedAt!.Value.AddHours(-1) });
+        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Opening, Concept = "Apertura de caja", Amount = 150000m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.OpenedAt, Date = yesterdaySession.OpenedAt });
+        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Sale, Concept = "Ventas en efectivo del día", Amount = 2840000m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-2), Date = yesterdaySession.ClosedAt!.Value.AddHours(-2) });
+        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Income, Concept = "Cobro de cuenta pendiente", Amount = 120000m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-3), Date = yesterdaySession.ClosedAt!.Value.AddHours(-3) });
+        yesterdaySession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Expense, Concept = "Domicilio y mensajería", Amount = 190000m, PaymentMethod = "Cash", CreatedAt = yesterdaySession.ClosedAt!.Value.AddHours(-1), Date = yesterdaySession.ClosedAt!.Value.AddHours(-1) });
         db.CashSessions.Add(yesterdaySession);
 
         var openSession = new CashSession
@@ -431,28 +431,28 @@ public static class DbSeeder
             UserId = manager.Id,
             UserName = manager.FullName,
             OpenedAt = now.Date.AddHours(8).AddMinutes(15),
-            OpeningAmount = 200m,
+            OpeningAmount = 200000m,
             SalesAmount = 0,
-            IncomeAmount = 40m,
-            ExpenseAmount = 25m,
-            ExpectedAmount = 215m,
+            IncomeAmount = 40000m,
+            ExpenseAmount = 25000m,
+            ExpectedAmount = 215000m,
             Status = CashSessionStatus.Open,
             Notes = "Turno de la mañana."
         };
-        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Opening, Concept = "Apertura de caja", Amount = 200m, PaymentMethod = "Cash", CreatedAt = openSession.OpenedAt, Date = openSession.OpenedAt });
-        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Income, Concept = "Abono de cliente", Amount = 40m, PaymentMethod = "Cash", CreatedAt = now.Date.AddHours(10), Date = now.Date.AddHours(10) });
-        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Expense, Concept = "Compra de insumos de aseo", Amount = 25m, PaymentMethod = "Cash", CreatedAt = now.Date.AddHours(11), Date = now.Date.AddHours(11) });
+        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Opening, Concept = "Apertura de caja", Amount = 200000m, PaymentMethod = "Cash", CreatedAt = openSession.OpenedAt, Date = openSession.OpenedAt });
+        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Income, Concept = "Abono de cliente", Amount = 40000m, PaymentMethod = "Cash", CreatedAt = now.Date.AddHours(10), Date = now.Date.AddHours(10) });
+        openSession.Movements.Add(new CashMovement { TenantId = tenantId, Type = CashMovementType.Expense, Concept = "Compra de insumos de aseo", Amount = 25000m, PaymentMethod = "Cash", CreatedAt = now.Date.AddHours(11), Date = now.Date.AddHours(11) });
         db.CashSessions.Add(openSession);
 
         // ── Cuentas por cobrar demo ─────────────────────────────────────────
         var receivableSeed = new (int Customer, decimal Total, decimal Paid, int IssuedDaysAgo, int DueInDays, string Concept)[]
         {
-            (0, 320m, 120m, 25, -8, "Venta a crédito V-2604-0091"),
-            (2, 540m, 0m, 18, 4, "Venta a crédito V-2604-0104"),
-            (4, 180m, 0m, 40, -22, "Venta a crédito V-2603-0078"),
-            (6, 760m, 300m, 12, 12, "Venta a crédito V-2604-0119"),
-            (8, 95m, 0m, 8, 22, "Venta a crédito V-2604-0126"),
-            (1, 260m, 260m, 35, -5, "Venta a crédito V-2603-0082")
+            (0, 640000m, 240000m, 25, -8, "Venta a crédito V-2604-0091"),
+            (2, 1080000m, 0m, 18, 4, "Venta a crédito V-2604-0104"),
+            (4, 360000m, 0m, 40, -22, "Venta a crédito V-2603-0078"),
+            (6, 1520000m, 600000m, 12, 12, "Venta a crédito V-2604-0119"),
+            (8, 190000m, 0m, 8, 22, "Venta a crédito V-2604-0126"),
+            (1, 520000m, 520000m, 35, -5, "Venta a crédito V-2603-0082")
         };
         foreach (var (customerIndex, total, paid, issuedDays, dueIn, concept) in receivableSeed)
         {
@@ -460,6 +460,7 @@ public static class DbSeeder
             var receivable = new Receivable
             {
                 TenantId = tenantId,
+                BranchId = mainBranch.Id,
                 CustomerId = customer.Id,
                 CustomerName = customer.Name,
                 CustomerPhone = customer.Phone,

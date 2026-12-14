@@ -73,7 +73,7 @@ type BusinessForm = {
 }
 
 const emptyBusiness: BusinessForm = {
-  name: '', phone: '', address: '', city: '', country: '', currency: 'USD', currencySymbol: '$',
+  name: '', phone: '', address: '', city: '', country: '', currency: 'COP', currencySymbol: '$',
   businessType: 'Retail', logoUrl: '', description: '', taxName: 'IVA', taxRate: '0',
   taxIncluded: false, businessHours: '', paymentMethods: '', website: '', instagram: '',
   locale: 'es-CO', timeZone: 'America/Bogota',

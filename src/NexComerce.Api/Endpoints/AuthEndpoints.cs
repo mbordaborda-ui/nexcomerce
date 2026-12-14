@@ -36,7 +36,7 @@ public static class AuthEndpoints
                 throw new ApiException("Ya existe una cuenta con este correo electrónico.", 409, "email_taken");
 
             var businessType = Enum.TryParse<BusinessType>(request.BusinessType, true, out var bt) ? bt : BusinessType.Retail;
-            var currency = string.IsNullOrWhiteSpace(request.Currency) ? "USD" : request.Currency.Trim().ToUpperInvariant();
+            var currency = string.IsNullOrWhiteSpace(request.Currency) ? "COP" : request.Currency.Trim().ToUpperInvariant();
             var symbol = string.IsNullOrWhiteSpace(request.CurrencySymbol) ? "$" : request.CurrencySymbol.Trim();
 
             var slug = SlugHelper.Create(businessName);

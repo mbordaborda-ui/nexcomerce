@@ -254,8 +254,8 @@ export function LoginPage() {
 }
 
 const currencies = [
-  { code: 'USD', symbol: '$', label: 'Dólar estadounidense (USD)' },
   { code: 'COP', symbol: '$', label: 'Peso colombiano (COP)' },
+  { code: 'USD', symbol: '$', label: 'Dólar estadounidense (USD)' },
   { code: 'MXN', symbol: '$', label: 'Peso mexicano (MXN)' },
   { code: 'EUR', symbol: '€', label: 'Euro (EUR)' },
   { code: 'PEN', symbol: 'S/', label: 'Sol peruano (PEN)' },
@@ -287,7 +287,7 @@ export function RegisterPage() {
     phone: '',
     password: '',
     businessType: 'Retail',
-    currency: 'USD',
+    currency: 'COP',
     accept: false,
   })
   const [error, setError] = useState('')

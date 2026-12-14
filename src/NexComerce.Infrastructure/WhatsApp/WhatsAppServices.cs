@@ -223,8 +223,13 @@ public sealed class WhatsAppBot(AppDbContext db, AiChatClient ai, SecretProtecto
     public static bool IsHandoff(string normalized, WhatsAppAccount account) =>
         MatchesConfigured(normalized, account.HandoffKeywords, DefaultHandoffKeywords);
 
-    private static string Money(Tenant tenant, decimal value) =>
-        $"{tenant.CurrencySymbol}{value.ToString("N2", CultureInfo.InvariantCulture)}";
+    private static readonly CultureInfo Colombian = CultureInfo.GetCultureInfo("es-CO");
+
+    private static string Money(Tenant tenant, decimal value)
+    {
+        var whole = value % 1m == 0m;
+        return $"{tenant.CurrencySymbol}{value.ToString(whole ? "N0" : "N2", Colombian)}";
+    }
 
     public async Task<BotReply> HandleAsync(WhatsAppAccount account, Tenant tenant, string text, Guid? conversationId = null, CancellationToken ct = default)
     {
