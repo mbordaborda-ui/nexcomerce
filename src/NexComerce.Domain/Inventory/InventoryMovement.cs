@@ -2,7 +2,7 @@ using NexComerce.Domain.Common;
 
 namespace NexComerce.Domain.Inventory;
 
-public class InventoryMovement : TenantEntity
+public class InventoryMovement : TenantEntity, IBranchScoped
 {
     public Guid ProductId { get; set; }
     public Guid? VariantId { get; set; }

@@ -14,11 +14,14 @@ using NexComerce.Infrastructure.Tenancy;
 
 namespace NexComerce.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, IBranchContext branchContext) : DbContext(options)
 {
     private readonly ITenantContext _tenantContext = tenantContext;
+    private readonly IBranchContext _branchContext = branchContext;
 
     public Guid CurrentTenantId => _tenantContext.TenantId;
+    public Guid? CurrentBranchId => _branchContext.BranchId;
+    public bool BranchBypass => !_branchContext.IsScoped;
     public bool TenantBypass { get; set; }
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
@@ -194,6 +197,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
             e.Property(x => x.Total).HasPrecision(18, 2);
             e.Property(x => x.PaidAmount).HasPrecision(18, 2);
             e.HasIndex(x => new { x.TenantId, x.DueDate });
+            e.HasIndex(x => new { x.TenantId, x.BranchId });
         });
 
         modelBuilder.Entity<ReceivablePayment>(e =>
@@ -224,13 +228,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         modelBuilder.Entity<Category>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Product>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProductVariant>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<InventoryMovement>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Customer>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Supplier>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<Sale>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<SaleItem>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<Expense>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<AuditLog>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SaleItem>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<WhatsAppAccount>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<WhatsAppContact>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Conversation>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
@@ -238,12 +239,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         modelBuilder.Entity<WhatsAppFaq>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Subscription>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<SubscriptionInvoice>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<CashSession>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<CashMovement>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<Receivable>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<ReceivablePayment>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<Order>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
         modelBuilder.Entity<OrderItem>().HasQueryFilter(e => TenantBypass || e.TenantId == CurrentTenantId);
+
+        // Branch isolation: only applies when the request is pinned to one store
+        // (cashiers, managers, warehouse and support users). Owners and admins bypass it.
+        modelBuilder.Entity<Sale>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
+        modelBuilder.Entity<Expense>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
+        modelBuilder.Entity<InventoryMovement>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
+        modelBuilder.Entity<CashSession>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
+        modelBuilder.Entity<Receivable>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
+        modelBuilder.Entity<Order>().HasQueryFilter(e =>
+            (TenantBypass || e.TenantId == CurrentTenantId) && (BranchBypass || e.BranchId == CurrentBranchId));
     }
 
     public override int SaveChanges()
@@ -289,6 +302,37 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
             {
                 if (entry.State == EntityState.Added) entity.CreatedAt = now;
                 if (entry.State == EntityState.Modified) entity.UpdatedAt = now;
+            }
+        }
+
+        GuardBranches();
+    }
+
+    /// <summary>
+    /// Branch write guard: when the request is pinned to one store, a scoped row can only be
+    /// created for (or modified/deleted within) that store. Unscoped requests (owners, admins,
+    /// background jobs) keep full access.
+    /// </summary>
+    private void GuardBranches()
+    {
+        if (BranchBypass) return;
+        var current = CurrentBranchId;
+
+        foreach (var entry in ChangeTracker.Entries<IBranchScoped>())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    if (entry.Entity.BranchId is null)
+                        entry.Entity.BranchId = current;
+                    else if (entry.Entity.BranchId != current)
+                        throw new InvalidOperationException("Cross-branch insert is not allowed.");
+                    break;
+                case EntityState.Modified:
+                case EntityState.Deleted:
+                    if (entry.Entity.BranchId != current)
+                        throw new InvalidOperationException("Cross-branch modification is not allowed.");
+                    break;
             }
         }
     }

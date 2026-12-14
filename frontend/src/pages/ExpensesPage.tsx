@@ -66,7 +66,7 @@ const emptyForm: ExpenseForm = {
 
 export function ExpensesPage() {
   const { session } = useAuth()
-  const { canManageExpenses } = usePermissions()
+  const { canManageExpenses, isBranchScoped, scopedBranchId } = usePermissions()
   const toast = useToast()
   const queryClient = useQueryClient()
   const symbol = session?.tenant.currencySymbol ?? '$'
@@ -349,10 +349,16 @@ export function ExpensesPage() {
               {(suppliers ?? []).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
             </Select>
           </Field>
-          <Field label="Sede">
-            <Select value={form.branchId} onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))}>
-              <option value="">Todas / sin asignar</option>
-              {(branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+          <Field label="Sede" hint={isBranchScoped ? 'Tu usuario solo puede registrar gastos en su sede.' : undefined}>
+            <Select
+              value={isBranchScoped ? (scopedBranchId ?? '') : form.branchId}
+              disabled={isBranchScoped}
+              onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))}
+            >
+              {!isBranchScoped && <option value="">Todas / sin asignar</option>}
+              {(branches ?? [])
+                .filter((branch) => !isBranchScoped || branch.id === scopedBranchId)
+                .map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </Select>
           </Field>
           <Field label="Notas" className="sm:col-span-2">

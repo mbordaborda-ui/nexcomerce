@@ -77,7 +77,7 @@ public static class OperationsEndpoints
             var products = await db.Products.Include(p => p.Variants).Where(p => productIds.Contains(p.Id)).ToListAsync();
             if (products.Count != productIds.Count) Guard.BadRequest("Uno o más productos no existen.");
 
-            var branchId = request.BranchId ?? current.BranchId ?? (await db.Branches.OrderBy(b => b.CreatedAt).FirstOrDefaultAsync())?.Id;
+            var branchId = current.Resolve(request.BranchId) ?? (await db.Branches.OrderBy(b => b.CreatedAt).FirstOrDefaultAsync())?.Id;
             var sellerId = request.UserId ?? current.Id;
             var seller = await db.Users.FirstOrDefaultAsync(u => u.Id == sellerId);
             Customer? customer = null;
@@ -458,7 +458,7 @@ public static class OperationsEndpoints
                 Date = request.Date ?? DateTime.UtcNow,
                 PaymentMethod = pay,
                 SupplierId = request.SupplierId,
-                BranchId = request.BranchId ?? current.BranchId,
+                BranchId = current.Resolve(request.BranchId),
                 Notes = request.Notes,
                 IsRecurring = request.IsRecurring,
                 UserId = current.Id
@@ -468,7 +468,7 @@ public static class OperationsEndpoints
             return Results.Created($"/api/expenses/{expense.Id}", expense.ToDto());
         }).RequirePermission(Permissions.ExpensesManage);
 
-        group.MapPut("/{id:guid}", async (Guid id, SaveExpenseRequest request, AppDbContext db) =>
+        group.MapPut("/{id:guid}", async (Guid id, SaveExpenseRequest request, AppDbContext db, CurrentUser current) =>
         {
             var expense = await db.Expenses.FirstOrDefaultAsync(e => e.Id == id) ?? throw new ApiException("Gasto no encontrado.", 404);
             if (request.Amount <= 0) Guard.BadRequest("El monto debe ser mayor a cero.");
@@ -479,7 +479,7 @@ public static class OperationsEndpoints
             expense.Date = request.Date ?? expense.Date;
             expense.PaymentMethod = pay;
             expense.SupplierId = request.SupplierId;
-            expense.BranchId = request.BranchId ?? expense.BranchId;
+            expense.BranchId = current.Resolve(request.BranchId) ?? expense.BranchId;
             expense.Notes = request.Notes;
             expense.IsRecurring = request.IsRecurring;
             await db.SaveChangesAsync();

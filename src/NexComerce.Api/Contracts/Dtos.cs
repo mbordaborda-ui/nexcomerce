@@ -272,7 +272,7 @@ public record ReceivablesSummaryDto(decimal TotalPending, decimal OverdueAmount,
     decimal Days60Plus);
 public record ReceivablesOverviewDto(List<ReceivableDto> Items, ReceivablesSummaryDto Summary, int Total);
 public record SaveReceivableRequest(Guid? CustomerId, string CustomerName, string? CustomerPhone, string Concept,
-    decimal Total, DateTime? IssuedAt, DateTime? DueDate, string? Notes);
+    decimal Total, DateTime? IssuedAt, DateTime? DueDate, string? Notes, Guid? BranchId = null);
 public record RegisterReceivablePaymentRequest(decimal Amount, string? Method, string? Reference, string? Notes);
 
 // ── Pedidos ─────────────────────────────────────────────────────────────────

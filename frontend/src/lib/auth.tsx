@@ -152,6 +152,10 @@ export function useAuth() {
 
 export function usePermissions() {
   const { hasPermission, session } = useAuth()
+  const isBranchScoped =
+    session?.user.role !== 'Owner' &&
+    session?.user.role !== 'Admin' &&
+    Boolean(session?.branch?.id)
   return {
     canManageProducts: hasPermission('products.manage'),
     canManageInventory: hasPermission('inventory.manage'),
@@ -164,5 +168,7 @@ export function usePermissions() {
     canManageSettings: hasPermission('settings.manage'),
     canManageWhatsApp: hasPermission('whatsapp.manage'),
     currencySymbol: session?.tenant.currencySymbol ?? '$',
+    isBranchScoped,
+    scopedBranchId: isBranchScoped ? session?.branch?.id ?? null : null,
   }
 }

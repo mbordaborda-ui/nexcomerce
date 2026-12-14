@@ -30,6 +30,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ITenantContext, TenantContext>();
+        services.AddScoped<IBranchContext, BranchContext>();
         services.AddSingleton(configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions());
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<AuthSessionService>();

@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using NexComerce.Api.Endpoints;
 using NexComerce.Api.Infrastructure;
 using NexComerce.Api.Middleware;
+using NexComerce.Domain.Common;
 using NexComerce.Infrastructure;
 using NexComerce.Infrastructure.Persistence;
 using NexComerce.Infrastructure.Security;
@@ -162,6 +163,14 @@ app.Use(async (context, next) =>
         if (user.BranchId.HasValue) claims.Add(new Claim("branch_id", user.BranchId.Value.ToString()));
 
         context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, context.User.Identity.AuthenticationType ?? "Bearer"));
+
+        // Pin the query filters to the user's store: owners and admins see every branch,
+        // everyone else assigned to a branch is confined to it.
+        var branchContext = context.RequestServices.GetRequiredService<IBranchContext>();
+        if (user.Role is not (UserRole.Owner or UserRole.Admin) && user.BranchId.HasValue)
+            branchContext.SetBranch(user.BranchId.Value);
+        else
+            branchContext.Clear();
     }
     await next();
 });

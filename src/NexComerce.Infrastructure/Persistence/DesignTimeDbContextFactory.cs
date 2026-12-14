@@ -11,6 +11,6 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<App
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=localhost;Database=nexcomerce;Username=postgres;Password=postgres")
             .Options;
-        return new AppDbContext(options, new TenantContext());
+        return new AppDbContext(options, new TenantContext(), new BranchContext());
     }
 }

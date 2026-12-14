@@ -67,7 +67,7 @@ const emptyBranch: BranchForm = { name: '', code: '', address: '', city: '', pho
 
 export function TeamPage() {
   const { session } = useAuth()
-  const { canManageEmployees } = usePermissions()
+  const { canManageEmployees, isBranchScoped, scopedBranchId } = usePermissions()
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -544,13 +544,21 @@ export function TeamPage() {
           )}
           <Field label="Rol">
             <Select value={userForm.role} onChange={(event) => setUserForm((current) => ({ ...current, role: event.target.value }))} disabled={editingUser?.role === 'Owner'}>
-              {(roles ?? []).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+              {(roles ?? [])
+                .filter((role) => !isBranchScoped || (role.id !== 'Owner' && role.id !== 'Admin'))
+                .map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </Select>
           </Field>
-          <Field label="Sede">
-            <Select value={userForm.branchId} onChange={(event) => setUserForm((current) => ({ ...current, branchId: event.target.value }))}>
-              <option value="">Todas las sedes</option>
-              {(branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+          <Field label="Sede" hint={isBranchScoped ? 'Tu usuario solo puede gestionar personas de su sede.' : undefined}>
+            <Select
+              value={isBranchScoped ? (scopedBranchId ?? '') : userForm.branchId}
+              disabled={isBranchScoped}
+              onChange={(event) => setUserForm((current) => ({ ...current, branchId: event.target.value }))}
+            >
+              {!isBranchScoped && <option value="">Todas las sedes</option>}
+              {(branches ?? [])
+                .filter((branch) => !isBranchScoped || branch.id === scopedBranchId)
+                .map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </Select>
           </Field>
 

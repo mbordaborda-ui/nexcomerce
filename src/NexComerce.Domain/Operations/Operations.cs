@@ -19,7 +19,7 @@ public enum CashMovementType
     Adjustment = 5
 }
 
-public class CashSession : TenantEntity
+public class CashSession : TenantEntity, IBranchScoped
 {
     public Guid? BranchId { get; set; }
     public string? BranchName { get; set; }
@@ -65,8 +65,9 @@ public enum ReceivableStatus
     Cancelled = 3
 }
 
-public class Receivable : TenantEntity
+public class Receivable : TenantEntity, IBranchScoped
 {
+    public Guid? BranchId { get; set; }
     public Guid? CustomerId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string? CustomerPhone { get; set; }
@@ -118,7 +119,7 @@ public enum OrderStatus
     Cancelled = 5
 }
 
-public class Order : TenantEntity
+public class Order : TenantEntity, IBranchScoped
 {
     public string Number { get; set; } = string.Empty;
     public OrderChannel Channel { get; set; } = OrderChannel.Counter;

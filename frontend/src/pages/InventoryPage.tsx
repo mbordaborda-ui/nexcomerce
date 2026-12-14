@@ -46,7 +46,7 @@ const movementTones: Record<string, 'green' | 'rose' | 'amber' | 'violet' | 'gra
 
 export function InventoryPage() {
   const { session } = useAuth()
-  const { canManageInventory } = usePermissions()
+  const { canManageInventory, isBranchScoped, scopedBranchId } = usePermissions()
   const toast = useToast()
   const queryClient = useQueryClient()
   const symbol = session?.tenant.currencySymbol ?? '$'
@@ -367,10 +367,16 @@ export function InventoryPage() {
               <Input inputMode="numeric" value={form.quantity} onChange={(event) => setForm((current) => ({ ...current, quantity: event.target.value }))} placeholder="0" />
             </Field>
           </div>
-          <Field label="Sede">
-            <Select value={form.branchId} onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))}>
-              <option value="">Sede actual</option>
-              {(branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+          <Field label="Sede" hint={isBranchScoped ? 'Tu usuario solo puede mover inventario en su sede.' : undefined}>
+            <Select
+              value={isBranchScoped ? (scopedBranchId ?? '') : form.branchId}
+              disabled={isBranchScoped}
+              onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))}
+            >
+              {!isBranchScoped && <option value="">Sede actual</option>}
+              {(branches ?? [])
+                .filter((branch) => !isBranchScoped || branch.id === scopedBranchId)
+                .map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </Select>
           </Field>
           <Field label="Notas">

@@ -2,7 +2,7 @@ using NexComerce.Domain.Common;
 
 namespace NexComerce.Domain.Finance;
 
-public class Expense : TenantEntity
+public class Expense : TenantEntity, IBranchScoped
 {
     public string Category { get; set; } = "Operativos";
     public string Description { get; set; } = string.Empty;

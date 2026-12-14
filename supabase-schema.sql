@@ -1074,3 +1074,179 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppContacts" ADD "LastInboundAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppContacts" ADD "OptOutReason" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppContacts" ADD "OptedOutAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiApiKey" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiBaseUrl" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiFallbackToHuman" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiLanguage" text DEFAULT 'es';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiMaxTokens" integer NOT NULL DEFAULT 350;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiProvider" text DEFAULT 'openai';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiTemperature" numeric NOT NULL DEFAULT 0.3;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AiTone" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "AutomatedRepliesPerHour" integer NOT NULL DEFAULT 25;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "HandoffKeywords" text NOT NULL DEFAULT 'asesor,humano,persona real,agente,vendedor,hablar con alguien,atencion al cliente';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "OptOutKeywords" text NOT NULL DEFAULT 'baja,stop,no molestar,cancelar,no escribir,no gracias';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "OptOutMessage" text NOT NULL DEFAULT 'Listo, no enviaremos más mensajes automáticos. Si necesitas algo, escríbenos y con gusto te ayudamos. 💜';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "WhatsAppAccounts" ADD "Respect24HourWindow" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "Messages" ADD "FailureReason" text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    ALTER TABLE "Messages" ADD "StatusUpdatedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214153529_WhatsAppAiAssistant') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261214153529_WhatsAppAiAssistant', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214154153_BranchScoping') THEN
+    ALTER TABLE "Receivables" ADD "BranchId" uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214154153_BranchScoping') THEN
+    CREATE INDEX "IX_Receivables_TenantId_BranchId" ON "Receivables" ("TenantId", "BranchId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214154153_BranchScoping') THEN
+    UPDATE "Receivables" r
+    SET "BranchId" = b."Id"
+    FROM (
+        SELECT DISTINCT ON ("TenantId") "TenantId", "Id"
+        FROM "Branches"
+        ORDER BY "TenantId", "IsMain" DESC, "CreatedAt"
+    ) b
+    WHERE r."TenantId" = b."TenantId" AND r."BranchId" IS NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261214154153_BranchScoping') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261214154153_BranchScoping', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

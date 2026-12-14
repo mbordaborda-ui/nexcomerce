@@ -70,7 +70,7 @@ public static class OperationsPlusEndpoints
         group.MapPost("/open", async (OpenCashRequest request, AppDbContext db, CurrentUser current) =>
         {
             if (request.OpeningAmount < 0) Guard.BadRequest("El monto de apertura no puede ser negativo.");
-            var branchId = request.BranchId ?? current.BranchId;
+            var branchId = current.Resolve(request.BranchId);
             var alreadyOpen = await db.CashSessions.AnyAsync(s =>
                 s.Status == CashSessionStatus.Open && (branchId == null || s.BranchId == branchId));
             if (alreadyOpen) Guard.BadRequest("Ya tienes una caja abierta. Ciérrala antes de abrir otra.");
@@ -251,6 +251,7 @@ public static class OperationsPlusEndpoints
                 Total = request.Total,
                 IssuedAt = issued,
                 DueDate = due,
+                BranchId = current.Resolve(request.BranchId) ?? (await db.Branches.OrderBy(b => b.CreatedAt).FirstOrDefaultAsync())?.Id,
                 Notes = request.Notes,
                 Status = ReceivableStatus.Pending
             };
@@ -365,6 +366,7 @@ public static class OperationsPlusEndpoints
             var customer = request.CustomerId.HasValue
                 ? await db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId)
                 : null;
+            var orderBranchId = current.Resolve(null) ?? (await db.Branches.OrderBy(b => b.CreatedAt).FirstOrDefaultAsync())?.Id;
             var order = new Order
             {
                 Number = await BusinessOperations.NextOrderNumberAsync(db, current.TenantId),
@@ -373,7 +375,7 @@ public static class OperationsPlusEndpoints
                 CustomerId = customer?.Id,
                 CustomerName = customer?.Name ?? (string.IsNullOrWhiteSpace(request.CustomerName) ? "Cliente ocasional" : request.CustomerName.Trim()),
                 CustomerPhone = request.CustomerPhone ?? customer?.Phone,
-                BranchId = current.BranchId,
+                BranchId = orderBranchId,
                 DueAt = request.DueAt,
                 Notes = request.Notes
             };
@@ -438,7 +440,7 @@ public static class OperationsPlusEndpoints
             if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var paymentMethod))
                 paymentMethod = PaymentMethod.Cash;
 
-            var branchId = current.BranchId ?? order.BranchId;
+            var branchId = current.Resolve(order.BranchId);
             var seller = await db.Users.FirstOrDefaultAsync(u => u.Id == current.Id);
             var sale = new Sale
             {

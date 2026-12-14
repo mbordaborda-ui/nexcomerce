@@ -20,3 +20,12 @@ public interface ITenantScoped
 {
     Guid TenantId { get; set; }
 }
+
+/// <summary>
+/// Entity that belongs to a store branch. The DbContext filters and guards it so a
+/// branch-assigned user never reads or writes another store's rows.
+/// </summary>
+public interface IBranchScoped
+{
+    Guid? BranchId { get; set; }
+}

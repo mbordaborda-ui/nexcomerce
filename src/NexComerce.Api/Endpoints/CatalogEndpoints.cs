@@ -345,7 +345,7 @@ public static class CatalogEndpoints
             {
                 ProductId = product.Id,
                 VariantId = variant?.Id,
-                BranchId = request.BranchId,
+                BranchId = current.Resolve(request.BranchId),
                 Type = type,
                 Quantity = request.Quantity,
                 PreviousStock = previous,

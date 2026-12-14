@@ -91,19 +91,31 @@ public static class TeamEndpoints
         {
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id) ?? throw new ApiException("Usuario no encontrado.", 404);
             if (user.Role == UserRole.Owner && current.Role != UserRole.Owner) Guard.Forbidden("No puedes modificar al propietario.");
+            if (current.IsScoped())
+            {
+                if (user.BranchId != current.BranchId) Guard.NotFound("Usuario no encontrado.");
+                if (user.Role is UserRole.Owner or UserRole.Admin) Guard.Forbidden("No puedes modificar a un administrador.");
+            }
             if (!Enum.TryParse<UserRole>(request.Role, true, out var role)) role = user.Role;
             if (role == UserRole.Owner && current.Role != UserRole.Owner) Guard.Forbidden("Solo el propietario puede asignar ese rol.");
+            if (current.IsScoped() && (role is UserRole.Owner or UserRole.Admin))
+                Guard.Forbidden("No puedes asignar ese rol.");
             if (id == current.Id && !request.IsActive) Guard.BadRequest("No puedes desactivar tu propio usuario.");
-            if (request.BranchId.HasValue && !await db.Branches.AnyAsync(b => b.Id == request.BranchId))
+            var targetBranch = current.IsScoped() ? current.Resolve(request.BranchId) : request.BranchId;
+            if (targetBranch.HasValue && !await db.Branches.AnyAsync(b => b.Id == targetBranch))
                 Guard.BadRequest("La sucursal indicada no existe.");
 
             user.FullName = Guard.Require(request.FullName, "El nombre es obligatorio.");
             user.Phone = request.Phone;
             user.Role = role;
-            user.BranchId = request.BranchId;
+            user.BranchId = targetBranch;
             user.IsActive = request.IsActive;
             if (request.Permissions is not null)
-                user.Permissions = string.Join(',', request.Permissions.Where(p => Permissions.All.Contains(p)));
+            {
+                var permissions = request.Permissions.Where(p => Permissions.All.Contains(p));
+                if (current.IsScoped()) permissions = permissions.Where(p => current.HasPermission(p));
+                user.Permissions = string.Join(',', permissions);
+            }
 
             if (!request.IsActive)
             {
@@ -184,12 +196,17 @@ public static class TeamEndpoints
             if (!Enum.TryParse<UserRole>(request.Role, true, out var role)) role = UserRole.Cashier;
             if (role == UserRole.Owner && current.Role != UserRole.Owner)
                 Guard.Forbidden("Solo el propietario puede invitar a otro propietario.");
-            if (request.BranchId.HasValue && !await db.Branches.AnyAsync(b => b.Id == request.BranchId))
+            if (current.IsScoped() && (role is UserRole.Owner or UserRole.Admin))
+                Guard.Forbidden("No puedes invitar usuarios con ese rol.");
+            var invitationBranch = current.IsScoped() ? current.Resolve(request.BranchId) : request.BranchId;
+            if (invitationBranch.HasValue && !await db.Branches.AnyAsync(b => b.Id == invitationBranch))
                 Guard.BadRequest("La sucursal indicada no existe.");
 
             var permissions = request.Permissions is not null
                 ? request.Permissions.Where(p => Permissions.All.Contains(p)).ToArray()
                 : Permissions.DefaultFor(role);
+            if (current.IsScoped())
+                permissions = permissions.Where(p => current.HasPermission(p)).ToArray();
 
             var raw = SecureToken.Create();
             var invitation = new UserInvitation
@@ -198,7 +215,7 @@ public static class TeamEndpoints
                 Email = emailAddress,
                 FullName = Guard.Require(request.FullName, "El nombre es obligatorio."),
                 Role = role,
-                BranchId = request.BranchId,
+                BranchId = invitationBranch,
                 Phone = request.Phone,
                 Permissions = string.Join(',', permissions),
                 TokenHash = SecureToken.Hash(raw),
@@ -268,15 +285,18 @@ public static class TeamEndpoints
         }).RequirePermission(Permissions.EmployeesManage);
 
         // ── Branches ────────────────────────────────────────────────────────
-        group.MapGet("/branches", async (AppDbContext db) =>
+        group.MapGet("/branches", async (AppDbContext db, CurrentUser current) =>
         {
-            var branches = await db.Branches.AsNoTracking().OrderByDescending(b => b.IsMain).ThenBy(b => b.Name).ToListAsync();
+            var query = db.Branches.AsNoTracking().AsQueryable();
+            if (current.IsScoped()) query = query.Where(b => b.Id == current.BranchId);
+            var branches = await query.OrderByDescending(b => b.IsMain).ThenBy(b => b.Name).ToListAsync();
             var counts = await db.Users.GroupBy(u => u.BranchId).Select(g => new { BranchId = g.Key, Count = g.Count() }).ToListAsync();
             return Results.Ok(branches.Select(b => b.ToDto(counts.FirstOrDefault(c => c.BranchId == b.Id)?.Count ?? 0)).ToList());
         });
 
         group.MapPost("/branches", async (SaveBranchRequest request, AppDbContext db, CurrentUser current) =>
         {
+            if (current.IsScoped()) Guard.Forbidden("Solo un administrador puede crear sedes.");
             var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
             await PlanEntitlements.EnsureCanAddBranchAsync(db, tenant);
             var name = Guard.Require(request.Name, "El nombre de la sucursal es obligatorio.");
@@ -292,8 +312,9 @@ public static class TeamEndpoints
             return Results.Created($"/api/team/branches/{branch.Id}", branch.ToDto());
         }).RequirePermission(Permissions.EmployeesManage);
 
-        group.MapPut("/branches/{id:guid}", async (Guid id, SaveBranchRequest request, AppDbContext db) =>
+        group.MapPut("/branches/{id:guid}", async (Guid id, SaveBranchRequest request, AppDbContext db, CurrentUser current) =>
         {
+            if (current.IsScoped()) Guard.Forbidden("Solo un administrador puede modificar sedes.");
             var branch = await db.Branches.FirstOrDefaultAsync(b => b.Id == id) ?? throw new ApiException("Sucursal no encontrada.", 404);
             var code = Guard.Require(request.Code, "El código de la sucursal es obligatorio.").ToUpperInvariant();
             if (await db.Branches.AnyAsync(b => b.Id != id && b.Code == code)) Guard.BadRequest($"El código {code} ya está en uso.");
@@ -314,8 +335,9 @@ public static class TeamEndpoints
             return Results.Ok(branch.ToDto(count));
         }).RequirePermission(Permissions.EmployeesManage);
 
-        group.MapDelete("/branches/{id:guid}", async (Guid id, AppDbContext db) =>
+        group.MapDelete("/branches/{id:guid}", async (Guid id, AppDbContext db, CurrentUser current) =>
         {
+            if (current.IsScoped()) Guard.Forbidden("Solo un administrador puede desactivar sedes.");
             var branch = await db.Branches.FirstOrDefaultAsync(b => b.Id == id) ?? throw new ApiException("Sucursal no encontrada.", 404);
             if (branch.IsMain) Guard.BadRequest("No puedes desactivar la sede principal.");
             branch.IsActive = false;

@@ -2,7 +2,7 @@ using NexComerce.Domain.Common;
 
 namespace NexComerce.Domain.Sales;
 
-public class Sale : TenantEntity
+public class Sale : TenantEntity, IBranchScoped
 {
     public string Number { get; set; } = string.Empty;
     public Guid? BranchId { get; set; }
