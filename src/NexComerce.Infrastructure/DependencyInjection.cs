@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddSingleton(whatsAppOptions);
         services.AddSingleton(new SecretProtector(whatsAppOptions.EncryptionKey));
         services.AddHttpClient<WhatsAppSender>();
+        services.AddHttpClient<WhatsAppMetaClient>();
         services.AddHttpClient<AiChatClient>();
         services.AddScoped<WhatsAppBot>();
         services.AddScoped<WhatsAppInboxService>();

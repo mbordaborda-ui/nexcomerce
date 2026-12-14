@@ -4,13 +4,17 @@ import {
   Bot,
   CheckCheck,
   ChevronLeft,
+  CircleAlert,
+  CircleCheck,
   CircleHelp,
+  ExternalLink,
   Handshake,
   Headphones,
   KeyRound,
   MessageCircle,
   Pencil,
   Phone,
+  Plug,
   Plus,
   RefreshCw,
   Send,
@@ -30,6 +34,8 @@ import type {
   ConversationDetail,
   FAQ,
   Message,
+  MetaActionResult,
+  MetaTestResult,
   TestAiResult,
   WhatsAppAccount,
   WhatsAppDiagnostics,
@@ -134,6 +140,7 @@ export function WhatsAppPage() {
   const [testMessage, setTestMessage] = useState('')
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiTest, setAiTest] = useState<TestAiResult | null>(null)
+  const [metaTest, setMetaTest] = useState<MetaTestResult | null>(null)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
@@ -308,6 +315,40 @@ export function WhatsAppPage() {
       void queryClient.invalidateQueries({ queryKey: ['whatsapp-diagnostics'] })
     },
     onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo probar la IA.', 'error'),
+  })
+
+  const testMeta = useMutation({
+    mutationFn: () =>
+      api.post<MetaTestResult>('/whatsapp/account/test-meta', {
+        phoneNumberId: accountForm.phoneNumberId || null,
+        accessToken: accountForm.accessToken || null,
+        wabaId: accountForm.wabaId || null,
+      }),
+    onSuccess: (result) => {
+      setMetaTest(result)
+      toast(result.ok ? 'Conexión con Meta verificada.' : 'Meta rechazó la conexión. Revisa el detalle.', result.ok ? 'success' : 'error')
+      if (result.ok) {
+        if (result.displayPhoneNumber) {
+          setAccountForm((current) => ({ ...current, displayPhoneNumber: current.displayPhoneNumber || result.displayPhoneNumber! }))
+        }
+        void queryClient.invalidateQueries({ queryKey: ['whatsapp-webhook'] })
+        void queryClient.invalidateQueries({ queryKey: ['whatsapp-diagnostics'] })
+      }
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo probar la conexión con Meta.', 'error'),
+  })
+
+  const subscribeWebhook = useMutation({
+    mutationFn: () =>
+      api.post<MetaActionResult>('/whatsapp/account/subscribe-webhook', {
+        wabaId: accountForm.wabaId || null,
+        accessToken: accountForm.accessToken || null,
+      }),
+    onSuccess: (result) => {
+      toast(result.ok ? 'Webhook suscrito a tu cuenta de WhatsApp Business.' : result.error ?? 'No se pudo suscribir el webhook.', result.ok ? 'success' : 'error')
+      if (result.ok) testMeta.mutate()
+    },
+    onError: (error) => toast(error instanceof ApiError ? error.message : 'No se pudo suscribir el webhook.', 'error'),
   })
 
   const testSend = useMutation({
@@ -676,6 +717,16 @@ export function WhatsAppPage() {
               <Badge tone={account?.isEnabled ? 'green' : 'amber'}>{account?.isEnabled ? 'Activo' : 'Desactivado'}</Badge>
             </div>
 
+            <div className="mb-4 rounded-xl border border-line bg-canvas p-3">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-ink"><Plug className="size-3.5 text-brand-500" /> Cómo conectar en 4 pasos</p>
+              <ol className="mt-2 space-y-1.5 text-[10.5px] leading-relaxed text-muted">
+                <li><b className="text-ink">1.</b> En <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-brand-600 hover:underline">Meta Developers <ExternalLink className="size-2.5" /></a> → tu app → WhatsApp → Configuración, copia el <b className="text-ink">Phone Number ID</b>, el <b className="text-ink">WABA ID</b>, un <b className="text-ink">Access Token</b> permanente y el <b className="text-ink">App Secret</b>.</li>
+                <li><b className="text-ink">2.</b> Pega los datos aquí y pulsa <b className="text-ink">Probar conexión con Meta</b> antes de guardar.</li>
+                <li><b className="text-ink">3.</b> En Meta → WhatsApp → Configuración → Webhook, pega la <b className="text-ink">Callback URL</b> y el <b className="text-ink">Verify token</b> de la columna derecha.</li>
+                <li><b className="text-ink">4.</b> Guarda, activa la conexión y pulsa <b className="text-ink">Suscribir webhook</b> + <b className="text-ink">Enviar prueba</b>.</li>
+              </ol>
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="WABA ID">
                 <Input value={accountForm.wabaId} onChange={(event) => setAccountForm((current) => ({ ...current, wabaId: event.target.value }))} placeholder="WhatsApp Business Account ID" />
@@ -693,6 +744,36 @@ export function WhatsAppPage() {
                 <Input type="password" value={accountForm.appSecret} onChange={(event) => setAccountForm((current) => ({ ...current, appSecret: event.target.value }))} placeholder={account?.hasAppSecret ? '••••••••' : 'Meta app secret'} />
               </Field>
             </div>
+
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Button variant="secondary" size="sm" onClick={() => testMeta.mutate()} loading={testMeta.isPending} disabled={!accountForm.phoneNumberId.trim()}>
+                <Plug className="size-3.5" /> Probar conexión con Meta
+              </Button>
+              <p className="text-[10px] text-muted">Valida el Phone Number ID y el Access Token contra la API de Meta.</p>
+            </div>
+            {metaTest && (
+              <div className={cn('mt-3 rounded-xl border p-3 text-[10.5px]', metaTest.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-700')}>
+                {metaTest.ok ? (
+                  <>
+                    <p className="flex items-center gap-1.5 font-semibold"><CircleCheck className="size-3.5" /> Conexión verificada con Meta</p>
+                    <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
+                      <span><b>Número:</b> {metaTest.displayPhoneNumber ?? '—'}</span>
+                      <span><b>Nombre verificado:</b> {metaTest.verifiedName ?? '—'}</span>
+                      <span><b>Calidad:</b> {metaTest.qualityRating ?? '—'}</span>
+                      <span><b>Webhook:</b> {metaTest.webhookSubscribed === true ? 'Suscrito' : metaTest.webhookSubscribed === false ? 'Sin suscribir' : 'No verificado'}</span>
+                    </div>
+                    {metaTest.webhookSubscribed === false && (
+                      <p className="mt-1.5">Tu app aún no está suscrita al WABA. Usa el botón <b>Suscribir webhook</b> de la columna derecha después de guardar.</p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="flex items-center gap-1.5 font-semibold"><CircleAlert className="size-3.5" /> No se pudo conectar con Meta</p>
+                    <p className="mt-1 whitespace-pre-line">{metaTest.error}</p>
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="mt-4 space-y-3 rounded-xl border border-line p-3.5">
               <Toggle checked={accountForm.isEnabled} onChange={(value) => setAccountForm((current) => ({ ...current, isEnabled: value }))} label="Conexión activa" description="Envía y recibe mensajes reales a través de Meta." />
@@ -811,7 +892,7 @@ export function WhatsAppPage() {
                 <Webhook className="size-4 text-brand-500" />
                 <p className="text-[12.5px] font-bold text-ink">Webhook de Meta</p>
               </div>
-              <p className="mt-1 text-[10.5px] text-muted">Copia esta URL y el token en tu app de Meta Developers.</p>
+              <p className="mt-1 text-[10.5px] text-muted">Pega estos datos en Meta Developers → WhatsApp → Configuración → Webhook.</p>
               <div className="mt-3 space-y-2">
                 <div>
                   <p className="label mb-1 text-[10px] uppercase">Callback URL</p>
@@ -831,6 +912,14 @@ export function WhatsAppPage() {
                   <span className="text-muted">Graph API</span>
                   <span className="font-semibold text-ink">{webhook?.graphVersion ?? 'v21.0'}</span>
                 </div>
+                <div className="flex items-center justify-between rounded-lg bg-canvas px-2.5 py-2 text-[10.5px]">
+                  <span className="text-muted">WABA ID</span>
+                  <span className="max-w-[60%] truncate font-semibold text-ink">{accountForm.wabaId || 'Sin configurar'}</span>
+                </div>
+                <Button variant="secondary" size="sm" className="w-full" onClick={() => subscribeWebhook.mutate()} loading={subscribeWebhook.isPending} disabled={!accountForm.wabaId.trim()}>
+                  <Plug className="size-3.5" /> Suscribir webhook
+                </Button>
+                <p className="text-[10px] leading-snug text-muted">Suscribe la app al WABA para recibir mensajes entrantes. Si cambiaste el WABA ID o el token, guarda primero los cambios.</p>
                 <Button variant="secondary" size="sm" className="w-full" onClick={() => generateToken.mutate()} loading={generateToken.isPending}>
                   <RefreshCw className="size-3.5" /> Generar nuevo token
                 </Button>

@@ -423,3 +423,129 @@ public sealed class AiChatClient(HttpClient http, WhatsAppOptions options)
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 }
+
+public sealed record MetaTestResult(bool Ok, string? DisplayPhoneNumber, string? VerifiedName,
+    string? QualityRating, bool? WebhookSubscribed, string? Error);
+
+public sealed record MetaActionResult(bool Ok, string? Error);
+
+/// <summary>
+/// Validates the tenant's Meta Cloud API credentials against Graph API and subscribes
+/// the app to the WABA so webhook events start arriving automatically.
+/// </summary>
+public sealed class WhatsAppMetaClient(HttpClient http, SecretProtector protector, WhatsAppOptions options)
+{
+    public async Task<MetaTestResult> TestConnectionAsync(WhatsAppAccount account, CancellationToken ct = default)
+    {
+        var token = protector.Unprotect(account.AccessToken);
+        if (string.IsNullOrWhiteSpace(account.PhoneNumberId))
+            return new MetaTestResult(false, null, null, null, null, "Falta el Phone Number ID de Meta.");
+        if (string.IsNullOrWhiteSpace(token))
+            return new MetaTestResult(false, null, null, null, null, "Falta el Access Token de Meta.");
+
+        try
+        {
+            var id = Uri.EscapeDataString(account.PhoneNumberId.Trim());
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"{options.GraphBaseUrl}/{id}?fields=display_phone_number,verified_name,quality_rating,platform_type");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await http.SendAsync(request, ct);
+            var json = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                return new MetaTestResult(false, null, null, null, null, ParseMetaError((int)response.StatusCode, json));
+
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var display = root.TryGetProperty("display_phone_number", out var dp) ? dp.GetString() : null;
+            var verifiedName = root.TryGetProperty("verified_name", out var vn) ? vn.GetString() : null;
+            var quality = root.TryGetProperty("quality_rating", out var qr) ? qr.GetString() : null;
+
+            bool? subscribed = null;
+            if (!string.IsNullOrWhiteSpace(account.WabaId))
+                subscribed = await IsWebhookSubscribedAsync(account.WabaId!, token, ct);
+
+            return new MetaTestResult(true, display, verifiedName, quality, subscribed, null);
+        }
+        catch (Exception ex)
+        {
+            return new MetaTestResult(false, null, null, null, null, ex.Message);
+        }
+    }
+
+    public async Task<MetaActionResult> SubscribeWebhookAsync(WhatsAppAccount account, CancellationToken ct = default)
+    {
+        var token = protector.Unprotect(account.AccessToken);
+        if (string.IsNullOrWhiteSpace(account.WabaId))
+            return new MetaActionResult(false, "Falta el WABA ID (WhatsApp Business Account ID) para suscribir el webhook.");
+        if (string.IsNullOrWhiteSpace(token))
+            return new MetaActionResult(false, "Falta el Access Token de Meta.");
+
+        try
+        {
+            var wabaId = Uri.EscapeDataString(account.WabaId.Trim());
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.GraphBaseUrl}/{wabaId}/subscribed_apps");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await http.SendAsync(request, ct);
+            var json = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                return new MetaActionResult(false, ParseMetaError((int)response.StatusCode, json));
+            return new MetaActionResult(true, null);
+        }
+        catch (Exception ex)
+        {
+            return new MetaActionResult(false, ex.Message);
+        }
+    }
+
+    private async Task<bool?> IsWebhookSubscribedAsync(string wabaId, string token, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"{options.GraphBaseUrl}/{Uri.EscapeDataString(wabaId.Trim())}/subscribed_apps");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var response = await http.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode) return null;
+            var json = await response.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.TryGetProperty("data", out var data) &&
+                   data.ValueKind == JsonValueKind.Array && data.GetArrayLength() > 0;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string ParseMetaError(int status, string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("error", out var err))
+            {
+                var message = err.TryGetProperty("message", out var m) ? m.GetString() : null;
+                var code = err.TryGetProperty("code", out var c) && c.TryGetInt32(out var parsed) ? parsed : 0;
+                var hint = code switch
+                {
+                    190 => "El Access Token no es válido o expiró. Genera un token permanente en Meta Business.",
+                    100 => "El Phone Number ID o el WABA ID no son válidos. Verifícalos en Meta Developers.",
+                    10 => "La app de Meta no tiene los permisos necesarios (whatsapp_business_messaging / whatsapp_business_management).",
+                    80007 => "Se alcanzó el límite de llamadas a la API de Meta. Intenta de nuevo más tarde.",
+                    _ => null
+                };
+                var text = $"Meta API {(status > 0 ? status : code)}: {message ?? "Error desconocido"}";
+                return hint is null ? text : $"{text} — {hint}";
+            }
+        }
+        catch
+        {
+            // Fall through to the raw payload below.
+        }
+
+        var raw = json.Length > 300 ? json[..300] : json;
+        return $"Meta API {status}: {raw}";
+    }
+}

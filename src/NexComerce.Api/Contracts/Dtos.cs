@@ -192,6 +192,10 @@ public record SimulateRequest(string Message);
 public record BotReplyDto(string Reply, string Intent, bool Handoff, List<BotProductDto> Products);
 public record BotProductDto(Guid Id, string Name, decimal Price, int Stock, string? ImageUrl, string? Sku);
 public record TestSendRequest(string To, string Message);
+public record MetaTestRequest(string? PhoneNumberId, string? AccessToken, string? WabaId);
+public record MetaTestResultDto(bool Ok, string? DisplayPhoneNumber, string? VerifiedName, string? QualityRating,
+    bool? WebhookSubscribed, string? Error);
+public record MetaActionResultDto(bool Ok, string? Error);
 public record WhatsAppWebhookInfoDto(string WebhookUrl, string VerifyToken, string GraphVersion, bool Connected);
 
 // ── Reports / dashboard ─────────────────────────────────────────────────────

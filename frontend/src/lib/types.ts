@@ -491,6 +491,20 @@ export interface TestAiResult {
   model?: string | null
 }
 
+export interface MetaTestResult {
+  ok: boolean
+  displayPhoneNumber?: string | null
+  verifiedName?: string | null
+  qualityRating?: string | null
+  webhookSubscribed?: boolean | null
+  error?: string | null
+}
+
+export interface MetaActionResult {
+  ok: boolean
+  error?: string | null
+}
+
 export interface FAQ {
   id: string
   question: string

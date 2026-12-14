@@ -123,6 +123,43 @@ public static class WhatsAppEndpoints
                 ai.KeySource(account, protector), credentials.Model));
         }).RequirePermission(Permissions.WhatsAppManage);
 
+        // Live check of the saved (or typed) Meta Cloud API credentials against Graph API.
+        group.MapPost("/account/test-meta", async (MetaTestRequest request, AppDbContext db,
+            WhatsAppMetaClient meta) =>
+        {
+            var account = await GetOrCreateAccount(db);
+            var probe = new WhatsAppAccount
+            {
+                PhoneNumberId = string.IsNullOrWhiteSpace(request.PhoneNumberId) ? account.PhoneNumberId : request.PhoneNumberId.Trim(),
+                WabaId = string.IsNullOrWhiteSpace(request.WabaId) ? account.WabaId : request.WabaId.Trim(),
+                AccessToken = string.IsNullOrWhiteSpace(request.AccessToken) ? account.AccessToken : request.AccessToken.Trim()
+            };
+            var result = await meta.TestConnectionAsync(probe);
+            if (result.Ok && string.Equals(probe.PhoneNumberId, account.PhoneNumberId, StringComparison.Ordinal))
+            {
+                if (!string.IsNullOrWhiteSpace(result.DisplayPhoneNumber))
+                    account.DisplayPhoneNumber = result.DisplayPhoneNumber;
+                account.ConnectedAt ??= DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+            return Results.Ok(new MetaTestResultDto(result.Ok, result.DisplayPhoneNumber, result.VerifiedName,
+                result.QualityRating, result.WebhookSubscribed, result.Error));
+        }).RequirePermission(Permissions.WhatsAppManage);
+
+        // Subscribe the Meta app to the WABA so webhook events start arriving.
+        group.MapPost("/account/subscribe-webhook", async (MetaTestRequest request, AppDbContext db,
+            WhatsAppMetaClient meta) =>
+        {
+            var account = await GetOrCreateAccount(db);
+            var probe = new WhatsAppAccount
+            {
+                WabaId = string.IsNullOrWhiteSpace(request.WabaId) ? account.WabaId : request.WabaId.Trim(),
+                AccessToken = string.IsNullOrWhiteSpace(request.AccessToken) ? account.AccessToken : request.AccessToken.Trim()
+            };
+            var result = await meta.SubscribeWebhookAsync(probe);
+            return Results.Ok(new MetaActionResultDto(result.Ok, result.Error));
+        }).RequirePermission(Permissions.WhatsAppManage);
+
         group.MapGet("/account/diagnostics", async (AppDbContext db, HttpContext http, IConfiguration config, WhatsAppOptions options) =>
         {
             var account = await GetOrCreateAccount(db);
@@ -136,6 +173,7 @@ public static class WhatsAppEndpoints
 
             var recommendations = new List<string>();
             if (!metaConfigured) recommendations.Add("Completa Phone Number ID y Access Token de Meta y activa la conexión.");
+            if (string.IsNullOrWhiteSpace(account.WabaId)) recommendations.Add("Agrega el WABA ID para suscribir el webhook automáticamente desde la app.");
             if (!signatureConfigured) recommendations.Add("Configura el App Secret para validar la firma del webhook.");
             if (source == "none") recommendations.Add("Agrega una API key de IA para respuestas personalizadas.");
             if (!account.AiEnabled) recommendations.Add("Activa el asistente de IA.");
