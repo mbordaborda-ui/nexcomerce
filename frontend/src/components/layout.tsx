@@ -8,6 +8,7 @@ import {
   Boxes,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
   CreditCard,
   HandCoins,
   LayoutDashboard,
@@ -185,7 +186,7 @@ function Sidebar() {
             <Sparkles className="size-3.5 text-brand-200" />
           </div>
           <p className="relative font-display text-[13.5px] font-extrabold leading-snug">
-            {trialDays !== null && trialDays > 0 ? `Prueba gratis · ${trialDays} días` : 'Todo tu negocio, en un solo lugar'}
+            {trialDays === 0 ? 'Prueba terminada · Elige un plan' : trialDays !== null ? `Prueba gratis · ${trialDays} días` : 'Todo tu negocio, en un solo lugar'}
           </p>
           <Link to={planTarget} className="relative mt-3 inline-flex w-full items-center justify-center gap-1 rounded-full bg-white py-2 text-[11px] font-bold text-brand-700 transition-colors hover:bg-brand-50">
             {canManageSettings ? 'Ver mi plan' : 'Mi cuenta'} <ArrowUpRight className="size-3" />
@@ -432,6 +433,37 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   )
 }
 
+function TrialBanner() {
+  const { session } = useAuth()
+  const { canManageSettings } = usePermissions()
+  const trialEndsAt = session?.tenant.trialEndsAt
+  if (!trialEndsAt) return null
+
+  const endsAt = new Date(trialEndsAt).getTime()
+  if (Number.isNaN(endsAt) || endsAt > Date.now()) return null
+
+  return (
+    <div className="border-b border-amber-200 bg-amber-50">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <div className="flex flex-1 items-start gap-2.5">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <p className="text-[12px] leading-snug text-amber-900">
+            <strong className="font-bold">Tu prueba terminó.</strong> Puedes consultar tus datos, pero no registrar nuevos movimientos.
+          </p>
+        </div>
+        {canManageSettings && (
+          <Link
+            to="/billing"
+            className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full bg-amber-600 px-3.5 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-amber-700"
+          >
+            Elegir plan <ArrowUpRight className="size-3" />
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
@@ -445,6 +477,7 @@ export function AppShell() {
       <Sidebar />
       <div className="lg:pl-[264px]">
         <Topbar onMore={() => setMoreOpen(true)} />
+        <TrialBanner />
         <main className="min-h-[calc(100dvh-72px)]">
           <Outlet />
         </main>
