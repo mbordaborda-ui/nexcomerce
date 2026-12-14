@@ -104,7 +104,7 @@ function AuthShell({ children }: { children: ReactNode }) {
 }
 
 export function LoginPage() {
-  const { session, login } = useAuth()
+  const { session, login, enterDemo } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -139,7 +139,7 @@ export function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      const next = await login('demo@nexcomerce.app', 'Demo1234!')
+      const next = await enterDemo()
       const can = (permission: string) =>
         next.user.role === 'Owner' || next.user.role === 'Admin' || next.permissions.includes(permission)
       navigate(firstAllowedPath(can), { replace: true })
@@ -234,7 +234,7 @@ export function LoginPage() {
           <span className="flex size-10 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Store className="size-[18px]" /></span>
           <span>
             <span className="block text-[12.5px] font-extrabold text-ink">Probar con negocio demo</span>
-            <span className="block text-[10.5px] font-medium text-muted">Empire Store · datos de ejemplo</span>
+            <span className="block text-[10.5px] font-medium text-muted">Empire Store · recorrido de solo lectura</span>
           </span>
         </span>
         <ArrowRight className="size-4 text-brand-600" />
@@ -714,6 +714,7 @@ export function AcceptInvitationPage() {
         branch: response.branch,
         permissions: response.permissions,
         emailVerified: response.emailVerified,
+        demo: Boolean(response.demo),
       }
       setSession(next)
       const can = (permission: string) =>

@@ -80,6 +80,17 @@ public static class PasswordHasher
     }
 }
 
+/// <summary>Identity used by the public read-only demo session.</summary>
+public static class DemoAccount
+{
+    public const string TenantSlug = "empire-store";
+    public const string Email = "visitante.demo@nexcomerce.app";
+    public const string ClaimType = "demo";
+
+    public static bool IsDemo(User user) =>
+        string.Equals(user.Email, Email, StringComparison.OrdinalIgnoreCase);
+}
+
 public sealed class JwtTokenService(JwtOptions options)
 {
     public (string Token, DateTime ExpiresAt) Create(User user, Tenant tenant)
@@ -99,6 +110,7 @@ public sealed class JwtTokenService(JwtOptions options)
             new("security_stamp", user.SecurityStamp),
             new("email_verified", (user.EmailVerifiedAt is not null).ToString().ToLowerInvariant())
         };
+        if (DemoAccount.IsDemo(user)) claims.Add(new Claim(DemoAccount.ClaimType, "true"));
 
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Key)),

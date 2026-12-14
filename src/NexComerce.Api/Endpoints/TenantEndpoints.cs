@@ -79,7 +79,9 @@ public static class TeamEndpoints
         // ── Active members ──────────────────────────────────────────────────
         group.MapGet("/users", async (AppDbContext db) =>
         {
-            var users = await db.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync();
+            var users = await db.Users.AsNoTracking()
+                .Where(u => u.Email != DemoAccount.Email)
+                .OrderBy(u => u.FullName).ToListAsync();
             var branchIds = users.Where(u => u.BranchId != null).Select(u => u.BranchId!.Value).Distinct().ToList();
             var branches = await db.Branches.Where(b => branchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Name);
             return Results.Ok(users.Select(u => u.ToDto(

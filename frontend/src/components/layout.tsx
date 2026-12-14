@@ -225,7 +225,7 @@ function Topbar({ onMore }: { onMore: () => void }) {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const title = pageTitles[location.pathname] ?? 'NexComerce'
-  const canSell = canSee(session, 'sales.manage')
+  const canSell = canSee(session, 'sales.manage') && !session?.demo
   const canSeeWhatsApp = canSee(session, 'whatsapp.manage')
   const canSeeSettings = canSee(session, 'settings.manage')
 
@@ -320,7 +320,7 @@ function MobileNav({ onMore }: { onMore: () => void }) {
   const { session } = useAuth()
   const location = useLocation()
   const allowed = mobileCandidates.filter((tab) => canSee(session, tab.permission))
-  const canSell = canSee(session, 'sales.manage')
+  const canSell = canSee(session, 'sales.manage') && !session?.demo
   const left = canSell ? allowed.slice(0, 2) : allowed.slice(0, 3)
   const right = canSell ? allowed.slice(2, 3) : []
   const columns = Math.max(1, left.length + right.length + (canSell ? 1 : 0) + 1)
@@ -433,6 +433,35 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   )
 }
 
+function DemoBanner() {
+  const { session, logout } = useAuth()
+  if (!session?.demo) return null
+
+  return (
+    <div className="border-b border-brand-200 bg-brand-50">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <div className="flex flex-1 items-start gap-2.5">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-brand-600" />
+          <p className="text-[12px] leading-snug text-brand-900">
+            <strong className="font-bold">Estás en la demo (solo lectura).</strong> Puedes explorar todas las secciones con datos de ejemplo; para guardar cambios crea tu propio negocio.
+          </p>
+        </div>
+        <Link
+          to="/register"
+          onClick={async (event) => {
+            event.preventDefault()
+            await logout()
+            window.location.assign('/register')
+          }}
+          className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand-600 px-3.5 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-brand-700"
+        >
+          Crear mi cuenta <ArrowUpRight className="size-3" />
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 function TrialBanner() {
   const { session } = useAuth()
   const { canManageSettings } = usePermissions()
@@ -477,6 +506,7 @@ export function AppShell() {
       <Sidebar />
       <div className="lg:pl-[264px]">
         <Topbar onMore={() => setMoreOpen(true)} />
+        <DemoBanner />
         <TrialBanner />
         <main className="min-h-[calc(100dvh-72px)]">
           <Outlet />

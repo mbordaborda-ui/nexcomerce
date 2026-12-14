@@ -64,6 +64,7 @@ export interface AuthResponse {
   branch: Branch | null
   permissions: string[]
   emailVerified: boolean
+  demo?: boolean
 }
 
 export interface PlanInfo {
@@ -90,6 +91,7 @@ export interface MeResponse {
   permissions: string[]
   plan: PlanInfo
   usage: Usage
+  demo?: boolean
 }
 
 export interface Session {
@@ -99,6 +101,7 @@ export interface Session {
   branch: Branch | null
   permissions: string[]
   emailVerified: boolean
+  demo: boolean
 }
 
 export interface Invitation {

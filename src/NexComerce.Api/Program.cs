@@ -176,6 +176,7 @@ app.Use(async (context, next) =>
 });
 
 // An expired trial keeps the data readable but blocks new writes until a plan is picked.
+app.UseMiddleware<DemoReadOnlyMiddleware>();
 app.UseMiddleware<TrialEnforcementMiddleware>();
 
 app.UseAuthorization();

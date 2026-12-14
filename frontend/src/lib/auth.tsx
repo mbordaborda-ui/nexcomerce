@@ -18,6 +18,7 @@ interface AuthContextValue {
   session: Session | null
   loading: boolean
   login: (email: string, password: string, rememberMe?: boolean) => Promise<Session>
+  enterDemo: () => Promise<Session>
   register: (payload: RegisterPayload) => Promise<Session>
   logout: () => Promise<void>
   refresh: () => Promise<Session | null>
@@ -35,6 +36,7 @@ function toSession(response: AuthResponse): Session {
     branch: response.branch,
     permissions: response.permissions,
     emailVerified: response.emailVerified,
+    demo: Boolean(response.demo),
   }
 }
 
@@ -46,6 +48,7 @@ function fromMe(me: MeResponse, token: string): Session {
     branch: me.branch,
     permissions: me.permissions,
     emailVerified: me.user.emailVerified,
+    demo: Boolean(me.demo),
   }
 }
 
@@ -121,6 +124,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next
   }, [setSession])
 
+  const enterDemo = useCallback(async () => {
+    const response = await api.post<AuthResponse>('/auth/demo')
+    const next = toSession(response)
+    setSession(next)
+    return next
+  }, [setSession])
+
   const register = useCallback(async (payload: RegisterPayload) => {
     const response = await api.post<AuthResponse>('/auth/register', payload)
     const next = toSession(response)
@@ -137,8 +147,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, loading, login, register, logout, refresh, hasPermission, setSession }),
-    [session, loading, login, register, logout, refresh, hasPermission, setSession],
+    () => ({ session, loading, login, enterDemo, register, logout, refresh, hasPermission, setSession }),
+    [session, loading, login, enterDemo, register, logout, refresh, hasPermission, setSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

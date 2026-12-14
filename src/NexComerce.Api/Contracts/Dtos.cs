@@ -27,8 +27,8 @@ public record ResetPasswordRequest(string Token, string NewPassword);
 public record VerifyEmailRequest(string Token);
 public record ResendVerificationRequest(string? Email);
 
-public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, bool EmailVerified);
-public record MeResponse(UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, PlanInfoDto Plan, UsageDto Usage);
+public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, bool EmailVerified, bool Demo = false);
+public record MeResponse(UserDto User, TenantDto Tenant, BranchDto? Branch, string[] Permissions, PlanInfoDto Plan, UsageDto Usage, bool Demo = false);
 public record PlanInfoDto(string Plan, int UserLimit, int BranchLimit, int ProductLimit, DateTime? TrialEndsAt);
 public record UsageDto(int Users, int Branches, int Products, int Customers, int SalesThisMonth, int WhatsAppMessagesThisMonth);
 public record BranchMiniDto(Guid Id, string Name);

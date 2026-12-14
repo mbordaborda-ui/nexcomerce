@@ -198,6 +198,47 @@ public static class AuthEndpoints
             return Results.Ok(response);
         }).AllowAnonymous();
 
+        // ── Public read-only demo ───────────────────────────────────────────
+        // Anyone with the link can explore the demo business. The session is flagged
+        // as demo in the JWT so DemoReadOnlyMiddleware blocks every write.
+        group.MapPost("/demo", async (AppDbContext db, JwtTokenService tokens, AuthSessionService sessions,
+            AuthCookieService cookies, ITenantContext tenantContext, HttpContext http) =>
+        {
+            var tenant = await db.Tenants.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(t => t.Slug == DemoAccount.TenantSlug && t.IsActive);
+            if (tenant is null)
+                throw new ApiException("La demo no está disponible en este momento.", 404, "demo_unavailable");
+
+            var user = await db.Users.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.TenantId == tenant.Id && u.Email == DemoAccount.Email);
+            if (user is null)
+            {
+                user = new User
+                {
+                    TenantId = tenant.Id,
+                    FullName = "Visitante Demo",
+                    Email = DemoAccount.Email,
+                    PasswordHash = PasswordHasher.Hash(SecureToken.Create()),
+                    Role = UserRole.Admin,
+                    BranchId = null,
+                    Permissions = string.Join(',', Permissions.All),
+                    IsActive = true,
+                    EmailVerifiedAt = DateTime.UtcNow
+                };
+                db.Users.Add(user);
+                await db.SaveChangesAsync();
+            }
+            else if (!user.IsActive)
+            {
+                user.IsActive = true;
+                await db.SaveChangesAsync();
+            }
+
+            tenantContext.SetTenant(tenant.Id);
+            var response = await IssueSessionAsync(user, tenant, null, tokens, sessions, cookies, http, false);
+            return Results.Ok(response);
+        }).AllowAnonymous();
+
         // ── Refresh / logout ────────────────────────────────────────────────
         group.MapPost("/refresh", async (AppDbContext db, JwtTokenService tokens, AuthSessionService sessions,
             AuthCookieService cookies, ITenantContext tenantContext, HttpContext http) =>
@@ -221,7 +262,8 @@ public static class AuthEndpoints
 
             var (access, expires) = tokens.Create(result.User, result.Tenant);
             return Results.Ok(new AuthResponse(access, expires, result.User.ToDto(branch?.Name), result.Tenant.ToDto(),
-                branch?.ToDto(), result.User.PermissionList(), result.User.EmailVerifiedAt is not null));
+                branch?.ToDto(), result.User.PermissionList(), result.User.EmailVerifiedAt is not null,
+                DemoAccount.IsDemo(result.User)));
         }).AllowAnonymous();
 
         group.MapPost("/logout", async (AuthSessionService sessions, AuthCookieService cookies, HttpContext http) =>
@@ -274,7 +316,7 @@ public static class AuthEndpoints
                 await db.Sales.CountAsync(s => s.CreatedAt >= monthStart),
                 await db.Messages.CountAsync(m => m.CreatedAt >= monthStart));
             return Results.Ok(new MeResponse(user.ToDto(branch?.Name), tenant.ToDto(), branch?.ToDto(),
-                user.PermissionList(), BuildPlan(tenant), usage));
+                user.PermissionList(), BuildPlan(tenant), usage, DemoAccount.IsDemo(user)));
         }).RequireAuthorization();
 
         group.MapPut("/profile", async (UpdateProfileRequest request, AppDbContext db, CurrentUser current) =>
@@ -573,7 +615,7 @@ public static class AuthEndpoints
         cookies.SetSessionCookies(http, rawToken, refreshToken.ExpiresAt);
         var (access, expires) = tokens.Create(user, tenant);
         return new AuthResponse(access, expires, user.ToDto(branch?.Name), tenant.ToDto(), branch?.ToDto(),
-            user.PermissionList(), user.EmailVerifiedAt is not null);
+            user.PermissionList(), user.EmailVerifiedAt is not null, DemoAccount.IsDemo(user));
     }
 
     private static async Task TrySendVerificationAsync(AppDbContext db, User user, IEmailSender email,

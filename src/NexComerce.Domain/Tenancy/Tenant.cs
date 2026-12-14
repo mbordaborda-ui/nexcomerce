@@ -11,9 +11,9 @@ public class Tenant : Entity
     public string? Address { get; set; }
     public string? City { get; set; }
     public string? Country { get; set; } = "Colombia";
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = "COP";
     public string CurrencySymbol { get; set; } = "$";
-    public string Locale { get; set; } = "es";
+    public string Locale { get; set; } = "es-CO";
     public string TimeZone { get; set; } = "America/Bogota";
     public BusinessType BusinessType { get; set; } = BusinessType.Retail;
     public string? LogoUrl { get; set; }

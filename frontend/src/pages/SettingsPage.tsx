@@ -188,6 +188,7 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
         branch: response.branch,
         permissions: response.permissions,
         emailVerified: response.emailVerified,
+        demo: Boolean(response.demo),
       })
       toast('Contraseña actualizada. Cerramos las demás sesiones por seguridad.')
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' })
