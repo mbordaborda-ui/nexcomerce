@@ -49,8 +49,8 @@ public static class TenantEndpoints
         app.MapGet("/api/plans", () => Results.Ok(new[]
         {
             new { id = "Starter", name = "Starter", price = 0, users = 5, branches = 2, products = 500, features = new[] { "POS y ventas", "Inventario básico", "WhatsApp con IA", "Reportes esenciales" } },
-            new { id = "Growth", name = "Growth", price = 39, users = 15, branches = 5, products = 5000, features = new[] { "Todo Starter", "Multi-sucursal", "Automatizaciones WhatsApp", "Reportes avanzados" } },
-            new { id = "Business", name = "Business", price = 99, users = 100, branches = 25, products = 100000, features = new[] { "Todo Growth", "IA personalizada", "Roles avanzados", "Soporte prioritario" } }
+            new { id = "Growth", name = "Growth", price = 39900, users = 15, branches = 5, products = 5000, features = new[] { "Todo Starter", "Multi-sucursal", "Automatizaciones WhatsApp", "Reportes avanzados" } },
+            new { id = "Business", name = "Business", price = 89900, users = 100, branches = 25, products = 100000, features = new[] { "Todo Growth", "IA personalizada", "Roles avanzados", "Soporte prioritario" } }
         })).RequireAuthorization();
     }
 }

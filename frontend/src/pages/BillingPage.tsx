@@ -24,7 +24,7 @@ import {
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import type { BillingCheckoutResult, BillingOverview, BillingPlan } from '../lib/types'
-import { dateLong, money, numberFormat } from '../lib/format'
+import { dateLong, planMoney, numberFormat } from '../lib/format'
 import {
   Badge,
   Button,
@@ -259,7 +259,7 @@ export function BillingPage() {
               </div>
               <div className="rounded-xl bg-white/10 px-3 py-2.5">
                 <p className="text-[10px] text-white/60">Valor</p>
-                <p className="mt-0.5 text-[13px] font-bold">{money(sub.total, symbol)}</p>
+                <p className="mt-0.5 text-[13px] font-bold">{planMoney(sub.total, symbol)}</p>
               </div>
               <div className="rounded-xl bg-white/10 px-3 py-2.5">
                 <p className="text-[10px] text-white/60">Vence</p>
@@ -344,7 +344,7 @@ export function BillingPage() {
                     <span className="block text-[10.5px] leading-snug text-muted">{addon.description}</span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-[12px] font-bold text-ink">{money(addon.price, symbol)}</span>
+                    <span className="block text-[12px] font-bold text-ink">{planMoney(addon.price, symbol)}</span>
                     <span className="block text-[9.5px] text-muted">/ mes</span>
                   </span>
                   <span className={cn('flex size-5 items-center justify-center rounded-full border', active ? 'border-brand-600 bg-brand-600 text-white' : 'border-line text-transparent')}>
@@ -357,7 +357,7 @@ export function BillingPage() {
           <div className="mt-3 flex items-center justify-between rounded-xl bg-canvas px-3 py-2.5">
             <div>
               <p className="text-[10.5px] text-muted">Total módulos</p>
-              <p className="text-[13px] font-bold text-ink">{money(addonPreview, symbol)} / mes</p>
+              <p className="text-[13px] font-bold text-ink">{planMoney(addonPreview, symbol)} / mes</p>
             </div>
             <Button
               size="sm"
@@ -424,12 +424,12 @@ export function BillingPage() {
 
                 <div className="mt-4 flex items-end gap-1">
                   <p className="font-display text-[30px] font-extrabold leading-none text-ink">
-                    {plan.monthlyPrice === 0 ? 'Gratis' : money(cycle === 'Annual' ? plan.annualPrice : plan.monthlyPrice, symbol)}
+                    {plan.monthlyPrice === 0 ? 'Gratis' : planMoney(cycle === 'Annual' ? plan.annualPrice : plan.monthlyPrice, symbol)}
                   </p>
                   {plan.monthlyPrice > 0 && <p className="pb-1 text-[11px] text-muted">/{cycle === 'Annual' ? 'año' : 'mes'}</p>}
                 </div>
                 {cycle === 'Annual' && plan.monthlyPrice > 0 && (
-                  <p className="mt-1 text-[10.5px] font-medium text-emerald-600">Ahorras {money(plan.monthlyPrice * 12 - plan.annualPrice, symbol)} al año</p>
+                  <p className="mt-1 text-[10.5px] font-medium text-emerald-600">Ahorras {planMoney(plan.monthlyPrice * 12 - plan.annualPrice, symbol)} al año</p>
                 )}
 
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] text-muted">
@@ -482,7 +482,7 @@ export function BillingPage() {
                   <p className="truncate text-[10.5px] text-muted">{dateLong(invoice.issuedAt)} · {invoice.paymentMethod ?? 'Sin método'}{invoice.couponCode ? ` · cupón ${invoice.couponCode}` : ''}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[12.5px] font-bold text-ink">{money(invoice.total, symbol)}</p>
+                  <p className="text-[12.5px] font-bold text-ink">{planMoney(invoice.total, symbol)}</p>
                   <Badge tone={invoice.status === 'Paid' ? 'green' : 'rose'} className="mt-0.5 !px-1.5 !py-0.5 !text-[9.5px]">
                     {invoice.status === 'Paid' ? 'Pagada' : 'Fallida'}
                   </Badge>
@@ -508,7 +508,7 @@ export function BillingPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10.5px] text-muted">Total a pagar</p>
-                <p className="font-display text-[18px] font-extrabold text-ink">{money(checkoutTotals.total, symbol)}</p>
+                <p className="font-display text-[18px] font-extrabold text-ink">{planMoney(checkoutTotals.total, symbol)}</p>
               </div>
               <Button
                 onClick={() => {
@@ -523,7 +523,7 @@ export function BillingPage() {
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
               <Button onClick={() => checkout.mutate()} loading={checkout.isPending} disabled={!paymentValid} className="w-full sm:w-auto">
-                <Lock className="size-4" /> Pagar {money(checkoutTotals.total, symbol)}
+                <Lock className="size-4" /> Pagar {planMoney(checkoutTotals.total, symbol)}
               </Button>
               <Button variant="ghost" onClick={() => setStep('review')} className="w-full sm:w-auto">Volver al resumen</Button>
             </div>
@@ -579,7 +579,7 @@ export function BillingPage() {
                       <Icon className={cn('size-4 shrink-0', active ? 'text-brand-600' : 'text-muted')} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[11px] font-semibold text-ink">{addon.name}</span>
-                        <span className="block text-[9.5px] text-muted">{money(addon.price, symbol)}/mes</span>
+                        <span className="block text-[9.5px] text-muted">{planMoney(addon.price, symbol)}/mes</span>
                       </span>
                       <span className={cn('flex size-4 items-center justify-center rounded-full border', active ? 'border-brand-600 bg-brand-600 text-white' : 'border-line text-transparent')}>
                         <Check className="size-2.5" />
@@ -601,10 +601,10 @@ export function BillingPage() {
             </div>
 
             <div className="rounded-xl bg-canvas p-3.5 text-[11.5px]">
-              <div className="flex justify-between py-0.5"><span className="text-muted">Plan {checkoutPlan.name}</span><span className="font-semibold text-ink">{money(checkoutTotals.subtotal, symbol)}</span></div>
-              <div className="flex justify-between py-0.5"><span className="text-muted">Módulos</span><span className="font-semibold text-ink">{money(checkoutTotals.addons, symbol)}</span></div>
-              {checkoutTotals.discount > 0 && <div className="flex justify-between py-0.5 text-emerald-600"><span>Descuento BIENVENIDA</span><span className="font-semibold">− {money(checkoutTotals.discount, symbol)}</span></div>}
-              <div className="mt-1.5 flex justify-between border-t border-line pt-1.5"><span className="font-bold text-ink">Total</span><span className="font-display text-[15px] font-extrabold text-ink">{money(checkoutTotals.total, symbol)}</span></div>
+              <div className="flex justify-between py-0.5"><span className="text-muted">Plan {checkoutPlan.name}</span><span className="font-semibold text-ink">{planMoney(checkoutTotals.subtotal, symbol)}</span></div>
+              <div className="flex justify-between py-0.5"><span className="text-muted">Módulos</span><span className="font-semibold text-ink">{planMoney(checkoutTotals.addons, symbol)}</span></div>
+              {checkoutTotals.discount > 0 && <div className="flex justify-between py-0.5 text-emerald-600"><span>Descuento BIENVENIDA</span><span className="font-semibold">− {planMoney(checkoutTotals.discount, symbol)}</span></div>}
+              <div className="mt-1.5 flex justify-between border-t border-line pt-1.5"><span className="font-bold text-ink">Total</span><span className="font-display text-[15px] font-extrabold text-ink">{planMoney(checkoutTotals.total, symbol)}</span></div>
               <p className="mt-1 text-[10px] text-muted">{checkoutCycle === 'Annual' ? 'Cobro anual' : 'Cobro mensual'} · impuestos incluidos · demo</p>
             </div>
           </div>
@@ -694,7 +694,7 @@ export function BillingPage() {
                     <p>Banco: <span className="font-semibold text-ink">Banco Demo</span></p>
                     <p>Cuenta: <span className="font-mono font-semibold text-ink">000-123456-78</span></p>
                     <p>Titular: <span className="font-semibold text-ink">NexComerce SAS</span></p>
-                    <p>Monto: <span className="font-semibold text-ink">{money(checkoutTotals.total, symbol)}</span></p>
+                    <p>Monto: <span className="font-semibold text-ink">{planMoney(checkoutTotals.total, symbol)}</span></p>
                   </div>
                 </div>
                 <Field label="Número de comprobante" required hint="Escribe cualquier referencia de 4 o más caracteres para simular la validación.">
@@ -713,7 +713,7 @@ export function BillingPage() {
                       return <span key={index} className={cn('rounded-[2px]', filled ? 'bg-white' : 'bg-ink')} />
                     })}
                   </div>
-                  <p className="mt-3 text-[12px] font-bold text-ink">{money(checkoutTotals.total, symbol)}</p>
+                  <p className="mt-3 text-[12px] font-bold text-ink">{planMoney(checkoutTotals.total, symbol)}</p>
                   <p className="text-[10.5px] text-muted">Escanea con tu app bancaria (QR de demostración)</p>
                 </div>
                 <Field label="Referencia del pago" required hint="Simula la confirmación del banco con cualquier código.">
@@ -736,7 +736,7 @@ export function BillingPage() {
               <div className="flex justify-between py-0.5"><span className="text-muted">Plan</span><span className="font-semibold text-ink">{result.invoice.plan} · {result.invoice.cycle === 'Annual' ? 'anual' : 'mensual'}</span></div>
               <div className="flex justify-between py-0.5"><span className="text-muted">Método</span><span className="font-semibold text-ink">{result.invoice.paymentMethod}</span></div>
               <div className="flex justify-between py-0.5"><span className="text-muted">Referencia</span><span className="font-mono text-[10.5px] text-ink">{result.invoice.reference}</span></div>
-              <div className="mt-1.5 flex justify-between border-t border-line pt-1.5"><span className="font-bold text-ink">Total pagado</span><span className="font-display text-[15px] font-extrabold text-ink">{money(result.invoice.total, symbol)}</span></div>
+              <div className="mt-1.5 flex justify-between border-t border-line pt-1.5"><span className="font-bold text-ink">Total pagado</span><span className="font-display text-[15px] font-extrabold text-ink">{planMoney(result.invoice.total, symbol)}</span></div>
             </div>
             <div className="mt-3 flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[10.5px] font-semibold text-amber-800">
               <ShieldCheck className="size-3.5" /> Simulación: no se realizó ningún cargo real

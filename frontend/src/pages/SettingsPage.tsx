@@ -22,7 +22,7 @@ import { api, ApiError } from '../lib/api'
 import { useAuth, usePermissions } from '../lib/auth'
 import { permissionCatalog } from '../lib/access'
 import type { AuthResponse, MeResponse, Tenant, User, UserSession } from '../lib/types'
-import { businessTypeLabels, dateShort, money, numberFormat, planLabels, roleLabel } from '../lib/format'
+import { businessTypeLabels, dateShort, planMoney, numberFormat, planLabels, roleLabel } from '../lib/format'
 import {
   Avatar,
   Badge,
@@ -566,7 +566,7 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Plan actual</p>
                 <p className="font-display text-[24px] font-extrabold text-ink">{plan?.plan ?? session?.tenant.plan}</p>
                 <p className="mt-0.5 text-[11.5px] text-muted">
-                  {currentPlan ? `${money(currentPlan.price, '$')} / mes · hasta ${currentPlan.users} usuarios` : 'Suscripción activa'}
+                  {currentPlan ? `${planMoney(currentPlan.price, '$')} / mes · hasta ${currentPlan.users} usuarios` : 'Suscripción activa'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -607,7 +607,7 @@ export function SettingsPage({ accountOnly = false }: { accountOnly?: boolean })
                     <p className="font-display text-[15px] font-bold text-ink">{option.name}</p>
                   </div>
                   <p className="mt-3 font-display text-[26px] font-extrabold text-ink">
-                    {option.price === 0 ? 'Gratis' : money(option.price, '$')}
+                    {option.price === 0 ? 'Gratis' : planMoney(option.price, '$')}
                     {option.price > 0 && <span className="text-[12px] font-medium text-muted"> / mes</span>}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-2 text-[10.5px] text-muted">

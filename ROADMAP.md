@@ -349,8 +349,8 @@ Leyenda: **P0** = bloquea clientes reales · **P1** = necesario para escalar · 
 
 ## 5. Decisiones que necesito de ti
 
-1. **Mercado inicial y moneda:** ¿solo Colombia/COP o también USD para otros países?
-2. **Precios:** ¿mantener Starter gratis, Growth y Business? ¿Cuánto en COP? ¿IVA incluido?
+1. **Mercado inicial y moneda:** solo Colombia/COP por ahora; los precios de plataforma se guardan en COP.
+2. **Precios (definidos en COP):** Starter gratis; Growth $39.900/mes ($399.000/año); Business $89.900/mes ($899.000/año). Pendiente validar con contador si IVA incluido.
 3. **Proveedor de email:** recomiendo Resend por simplicidad y precio.
 4. **Presupuesto mensual de infraestructura:** mínimo realista ~USD 30–80/mes (API paga + PostgreSQL gestionado + email + monitoreo).
 5. **Superadmin:** ¿serás solo tú o habrá un usuario de soporte separado?

@@ -12,6 +12,16 @@ export function moneyShort(value: number | null | undefined, symbol = '$'): stri
   return money(n, symbol)
 }
 
+/**
+ * Platform subscription prices are always in Colombian pesos (COP), so they never
+ * inherit the tenant's business currency and are shown without decimals.
+ * The second argument is accepted for call-site compatibility but intentionally ignored.
+ */
+export function planMoney(value: number | null | undefined, _symbol = '$'): string {
+  const n = Number(value ?? 0)
+  return `$${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n)}`
+}
+
 export function numberFormat(value: number | null | undefined): string {
   return new Intl.NumberFormat(locale).format(Number(value ?? 0))
 }

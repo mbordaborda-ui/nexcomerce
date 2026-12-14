@@ -40,7 +40,7 @@ Las sedes (`BranchId`) se validan además en los endpoints que reciben una sede:
 - Sucursales.
 - Productos.
 
-Cuando se alcanza un límite, la API responde `403` con `code: "plan_limit_reached"` y un mensaje que indica el plan y el máximo. Los precios y features comerciales siguen en `BillingCatalog`, que toma sus límites de `PlanLimits` para no derivar.
+Cuando se alcanza un límite, la API responde `403` con `code: "plan_limit_reached"` y un mensaje que indica el plan y el máximo. Los precios y features comerciales siguen en `BillingCatalog`, que toma sus límites de `PlanLimits` para no derivar. **Los precios de la suscripción se expresan en pesos colombianos (COP)**: Starter gratis, Growth $39.900/mes ($399.000/año) y Business $89.900/mes ($899.000/año); el anual equivale a 10 mensualidades.
 
 El **trial vencido** no borra datos ni bloquea la lectura: un middleware (`TrialEnforcementMiddleware`) rechaza escrituras `POST/PUT/PATCH/DELETE` bajo `/api/*` con `402` y `code: "trial_expired"`. Se exceptúan `/api/auth`, `/api/billing` y `/api/webhooks`, para que el negocio pueda iniciar sesión, elegir plan y recibir webhooks. Al completar el checkout, `TrialEndsAt` queda en `null` y las escrituras se reactivan.
 
