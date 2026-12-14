@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NexComerce.Api.Contracts;
 using NexComerce.Api.Infrastructure;
 using NexComerce.Domain.Audit;
+using NexComerce.Domain.Billing;
 using NexComerce.Domain.Catalog;
 using NexComerce.Domain.Common;
 using NexComerce.Domain.Tenancy;
@@ -621,10 +622,9 @@ public static class AuthEndpoints
             ? (value.Length <= 400 ? value : value[..400])
             : null;
 
-    public static PlanInfoDto BuildPlan(Tenant tenant) => tenant.Plan switch
+    public static PlanInfoDto BuildPlan(Tenant tenant)
     {
-        Plan.Business => new("Business", 100, 25, 100_000, tenant.TrialEndsAt),
-        Plan.Growth => new("Growth", 15, 5, 5_000, tenant.TrialEndsAt),
-        _ => new("Starter", 5, 2, 500, tenant.TrialEndsAt)
-    };
+        var limits = PlanLimits.For(tenant.Plan);
+        return new(limits.Name, limits.Users, limits.Branches, limits.Products, tenant.TrialEndsAt);
+    }
 }

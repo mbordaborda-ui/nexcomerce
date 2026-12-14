@@ -9,11 +9,14 @@ public static class BillingCatalog
 {
     public static readonly BillingPlanDto[] Plans =
     [
-        new("Starter", "Starter", "Para empezar a ordenar tu negocio", 0, 0, 5, 2, 500,
+        new("Starter", "Starter", "Para empezar a ordenar tu negocio", 0, 0,
+            PlanLimits.Starter.Users, PlanLimits.Starter.Branches, PlanLimits.Starter.Products,
             ["POS y ventas", "Inventario básico", "Caja y cobros", "Reportes esenciales"], false),
-        new("Growth", "Growth", "El favorito de los negocios que crecen", 39, 390, 15, 5, 5_000,
+        new("Growth", "Growth", "El favorito de los negocios que crecen", 39, 390,
+            PlanLimits.Growth.Users, PlanLimits.Growth.Branches, PlanLimits.Growth.Products,
             ["Todo lo de Starter", "Pedidos de WhatsApp e Instagram", "Cuentas por cobrar y CxC", "Automatización de WhatsApp", "Reportes avanzados"], true),
-        new("Business", "Business", "Operación multi-sede sin límites prácticos", 99, 990, 100, 25, 100_000,
+        new("Business", "Business", "Operación multi-sede sin límites prácticos", 99, 990,
+            PlanLimits.Business.Users, PlanLimits.Business.Branches, PlanLimits.Business.Products,
             ["Todo lo de Growth", "Módulo de rentabilidad", "Multi-sede y roles avanzados", "IA personalizada", "Soporte prioritario"], false)
     ];
 

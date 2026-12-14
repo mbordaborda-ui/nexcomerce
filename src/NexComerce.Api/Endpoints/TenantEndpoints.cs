@@ -170,12 +170,7 @@ public static class TeamEndpoints
             IEmailSender email, EmailOptions emailOptions, IConfiguration config) =>
         {
             var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
-            var plan = AuthEndpoints.BuildPlan(tenant);
-            var activeUsers = await db.Users.CountAsync();
-            var pendingInvites = await db.UserInvitations.CountAsync(i =>
-                i.AcceptedAt == null && i.RevokedAt == null && i.ExpiresAt > DateTime.UtcNow);
-            if (activeUsers + pendingInvites >= plan.UserLimit)
-                Guard.BadRequest($"Tu plan {plan.Plan} permite hasta {plan.UserLimit} usuarios. Actualiza tu plan para invitar más.");
+            await PlanEntitlements.EnsureCanInviteUserAsync(db, tenant);
 
             var emailAddress = Guard.Require(request.Email, "El correo es obligatorio.").ToLowerInvariant();
             if (!emailAddress.Contains('@') || !emailAddress.Contains('.'))
@@ -283,9 +278,7 @@ public static class TeamEndpoints
         group.MapPost("/branches", async (SaveBranchRequest request, AppDbContext db, CurrentUser current) =>
         {
             var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
-            var plan = AuthEndpoints.BuildPlan(tenant);
-            if (await db.Branches.CountAsync() >= plan.BranchLimit)
-                Guard.BadRequest($"Tu plan {plan.Plan} permite hasta {plan.BranchLimit} sucursales.");
+            await PlanEntitlements.EnsureCanAddBranchAsync(db, tenant);
             var name = Guard.Require(request.Name, "El nombre de la sucursal es obligatorio.");
             var code = Guard.Require(request.Code, "El código de la sucursal es obligatorio.").ToUpperInvariant();
             if (await db.Branches.AnyAsync(b => b.Code == code)) Guard.BadRequest($"El código {code} ya está en uso.");

@@ -109,6 +109,9 @@ public static class CatalogEndpoints
 
         products.MapPost("", async (SaveProductRequest request, AppDbContext db, CurrentUser current) =>
         {
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == current.TenantId);
+            await PlanEntitlements.EnsureCanAddProductAsync(db, tenant);
+
             var name = Guard.Require(request.Name, "El nombre del producto es obligatorio.");
             var sku = string.IsNullOrWhiteSpace(request.Sku)
                 ? $"PRD-{await db.Products.CountAsync() + 1:0000}"
