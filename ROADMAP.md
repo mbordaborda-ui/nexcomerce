@@ -154,9 +154,11 @@ Leyenda: **P0** = bloquea clientes reales · **P1** = necesario para escalar · 
   - Una sola fuente de verdad para límites y features.
   - Aplicar en cada escritura: usuarios, sedes, productos, ventas/mes, mensajes, tokens de IA, almacenamiento.
   - Tests por plan y por límite.
+  - _Estado: usuarios, sedes y productos aplicados desde `PlanLimits`/`PlanEntitlements`, con tests de integración. Faltan ventas/mes, mensajes, IA y almacenamiento._
 - [ ] **F2-04 · Ciclo de vida del trial** (P0 · L)
   - Job diario: recordatorios a 7/3/1 días, vencimiento, modo solo lectura, downgrade a Starter.
   - `SubscriptionStatus`: `Trialing → Active → PastDue → Cancelled` con fechas y auditoría.
+  - _Estado: vencimiento con modo solo lectura y aviso en la app listos (`TrialEnforcementMiddleware`). Faltan job de recordatorios, downgrade automático y emails de aviso._
 - [ ] **F2-05 · Máquina de estados de suscripción** (P0 · M)
   - Ningún endpoint escribe el estado directamente; todo pasa por un servicio con transiciones válidas.
 - [ ] **F2-06 · Modelo de facturación preparado para PSP** (P0 · M)

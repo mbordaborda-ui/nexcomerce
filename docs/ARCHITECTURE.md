@@ -32,6 +32,18 @@ Las sedes (`BranchId`) se validan además en los endpoints que reciben una sede:
 
 > Regla de oro: **nunca** consultes entidades de negocio con `IgnoreQueryFilters()`. Solo auth, seed y migraciones lo hacen de forma justificada.
 
+## Planes y límites
+
+`PlanLimits` (dominio) es la única fuente de verdad de cuántos usuarios, sedes y productos permite cada plan. `PlanEntitlements` (API) aplica esas reglas antes de crear:
+
+- Invitaciones de equipo: usuarios activos + invitaciones pendientes.
+- Sucursales.
+- Productos.
+
+Cuando se alcanza un límite, la API responde `403` con `code: "plan_limit_reached"` y un mensaje que indica el plan y el máximo. Los precios y features comerciales siguen en `BillingCatalog`, que toma sus límites de `PlanLimits` para no derivar.
+
+El **trial vencido** no borra datos ni bloquea la lectura: un middleware (`TrialEnforcementMiddleware`) rechaza escrituras `POST/PUT/PATCH/DELETE` bajo `/api/*` con `402` y `code: "trial_expired"`. Se exceptúan `/api/auth`, `/api/billing` y `/api/webhooks`, para que el negocio pueda iniciar sesión, elegir plan y recibir webhooks. Al completar el checkout, `TrialEndsAt` queda en `null` y las escrituras se reactivan.
+
 ## Pipeline HTTP
 
 El orden en `Program.cs` importa:
